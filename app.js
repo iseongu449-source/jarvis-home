@@ -1,0 +1,676 @@
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+const NAMES = ["today", "voice", "tasks", "projects", "memory", "log", "status", "control", "lab", "radar", "council", "compare", "war", "link"];
+const LABEL = { idle: "대기 중", listen: "듣는 중", think: "생각 중", speak: "말하는 중" };
+
+/* 열쇠는 주소 # 뒤로 받아 이 창에만 보관 */
+if (!window.Remote && location.hash.length > 1) {         // window.Remote: 폰 앱(home/phone)에서만 있음
+  sessionStorage.setItem("key", location.hash.slice(1));
+  history.replaceState(null, "", "/");
+}
+const keyNow = () => window.Remote ? Remote.key : sessionStorage.getItem("key") || "";
+const server = (path) => (window.Remote ? Remote.base : "") + path;
+
+const ME = Math.random().toString(36).slice(2, 12);      // 어느 기기가 화면을 바꿨는지 구별
+let viewed = null;
+let screen = "today", data = null, offset = 0, back = null, backTimer = 0, last = "idle";
+let core = null;
+try { core = window.JarvisCore($("core")); } catch (e) { console.error(e); }
+window.jarvisCore = core;
+
+/* 글자는 항상 textContent 로만 넣음 (할 일 제목 등은 밖에서 온 글) */
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+/* 다른 기기에서는 열쇠를 보내지 않고 요청마다 서명 (lab.js 의 Sign) */
+let clockGap = null, stamp = 0;
+async function auth(method, path, text) {
+  if (!Lab.FAR) return { "X-Jarvis": keyNow() };
+  if (clockGap === null) clockGap = (await (await fetch(server("/api/now"))).json()).now * 1000 - Date.now();
+  stamp = Math.max(stamp + 1, Math.round(Date.now() + clockGap));
+  return { "X-Time": String(stamp), "X-Sign": JarvisSign(keyNow(), `${method}\n${path}\n${stamp}\n${text}`) };
+}
+
+async function api(path, body) {
+  const text = body ? JSON.stringify(body) : "", method = body ? "POST" : "GET";
+  const r = await fetch(server(path), {
+    method,
+    headers: await auth(method, path, text),
+    body: body ? text : undefined,
+    signal: AbortSignal.timeout(body ? 40000 : window.Remote ? 12000 : 5000),
+  });
+  if (!r.ok) {
+    const error = new Error(r.status);
+    error.detail = await r.json().then((j) => j.error).catch(() => "");
+    throw error;
+  }
+  return r.json();
+}
+
+let toastTimer = 0;   // 알림 문구
+function toast(text, label, fn) {
+  const t = $("toast");
+  t.textContent = text;
+  if (label) {
+    const b = el("button", "link", label);
+    b.addEventListener("click", () => { t.hidden = true; fn(); });
+    t.append(b);
+  }
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, label ? 5000 : 2600);
+}
+
+function go(name, auto) {
+  if (!NAMES.includes(name)) return;
+  if (!auto) back = null;
+  screen = name;
+  for (const n of NAMES) $(n).hidden = n !== name;
+  document.querySelectorAll(".rail [data-go]").forEach((b) => b.toggleAttribute("aria-current", false));
+  (document.querySelector(`.rail [data-go="${name}"]`) || document.querySelector('.rail [data-go="lab"]')).setAttribute("aria-current", "page");
+  document.body.classList.toggle("on-voice", name === "voice");
+  if (!auto && data && data.view && data.view.linked) api("/api/view", { screen: name, by: ME }).then((r) => { viewed = r.n; }, () => {});
+  Lab.poll();
+  if (name === "voice" || name === "war") {
+    core && core.start();
+    name === "voice" ? autoMic() : stopMic();
+  } else {
+    stopMic();
+    setTimeout(() => screen !== "voice" && screen !== "war" && core && core.stop(), 650);   // 사라지는 동안은 계속 그림
+  }
+  render();
+}
+
+/* ---------- 그리기 ---------- */
+const shortDate = (d) => d ? `${+d.slice(5, 7)}/${+d.slice(8)}` : "";
+
+function taskRow(item, key) {
+  const li = el("li", "row" + (key === "late" ? " late" : ""));
+  const meta = el("span", "meta");
+  meta.append(el("div", "", item.source), el("div", "", key === "today" ? "오늘" : key === "tomorrow" ? "내일" : shortDate(item.date)));
+  const mark = el("button", "check");                   // 어디서 온 할 일이든 완료·날짜 변경 (못 바꾸는 상태면 이유를 알려 줌)
+  mark.setAttribute("role", "checkbox");
+  mark.setAttribute("aria-checked", "false");
+  mark.setAttribute("aria-label", `완료: ${item.title}`);
+  mark.addEventListener("click", () => Todo.finish(item));
+  const when = el("button", "icon-btn");
+  when.title = "날짜 바꾸기";
+  when.setAttribute("aria-label", `날짜 바꾸기: ${item.title}`);
+  when.append(icon("date"));
+  when.addEventListener("click", () => Todo.pickDate(item));
+  li.append(mark, el("span", "what", item.title), meta, when);
+  return li;
+}
+
+function logRow(r) {
+  const li = el("li", "row" + (r.mark === "⚠" ? " late" : ""));
+  li.append(el("i", "dot"), el("span", "what", r.name), el("span", "meta", r.start));
+  return li;
+}
+
+/* 칸에 들어가는 만큼만 보여 주고 나머지는 "외 N개" (잘린 줄이 보이지 않게) */
+function fit(list, rows, empty) {
+  list.replaceChildren(...rows);
+  if (!rows.length) { list.append(el("li", "empty", empty)); return; }
+  if (getComputedStyle(list).flexGrow === "0") {        // 좁은 화면: 5개까지만
+    if (rows.length > 5) { rows.slice(5).forEach((r) => r.remove()); list.append(el("li", "more", `외 ${rows.length - 5}개`)); }
+    return;
+  }
+  let hidden = 0;
+  const more = el("li", "more");
+  while (list.scrollHeight > list.clientHeight && rows.length - hidden > 1) {
+    rows[rows.length - 1 - hidden].remove();
+    hidden++;
+    more.textContent = `외 ${hidden}개`;
+    list.append(more);
+  }
+}
+
+const memo = {};
+function changed(key, value) {          // 내용이 바뀐 때만 다시 그림 (스크롤·포커스 유지)
+  const s = JSON.stringify(value);
+  if (memo[key] === s) return false;
+  memo[key] = s;
+  return true;
+}
+
+function render() {
+  const t = new Date();
+  $("clock").textContent = t.toTimeString().slice(0, 5);
+  $("date").textContent = t.toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "long" });
+  const h = t.getHours();
+  $("greet").textContent = h < 5 ? "늦은 밤이에요" : h < 12 ? "좋은 아침이에요" : h < 18 ? "좋은 오후예요" : "좋은 저녁이에요";
+  if (!data) return;
+  applyTheme(data.theme);
+  Lab.war(data.war || { on: false });
+  Todo.latest(data);
+  const { tasks, history: log, stats } = data;
+  const all = Todo.merged(data);
+  const late = all.filter(([, k]) => k === "late").length;
+  const unread = !tasks.at && !Todo.connected(data);
+  const size = [innerWidth, innerHeight];
+
+  renderJob((data.status || {}).job);
+  if (screen === "today") {
+    Lab.news(data.cards || []);
+    $("n-open").textContent = unread ? "–" : all.length;
+    $("n-late").textContent = unread ? "–" : late;
+    $("n-late").classList.toggle("warn", late > 0);
+    if (changed("today", [all, unread, size, !data.weather])) {
+      const now = all.filter(([, k]) => k === "late" || k === "today");
+      const soon = all.filter(([, k]) => k !== "late" && k !== "today");
+      fit($("today-tasks"), [...now, ...soon].map(([i, k]) => taskRow(i, k)),
+        unread ? "할 일을 읽는 중이에요…" : "남은 일이 없어요");
+    }
+    renderSky(data.weather);
+    if (changed("today-log", [log, size, !data.weather])) fit($("today-log"), [...log].reverse().map(logRow), "아직 기록된 작업이 없어요");
+  }
+
+  if (screen === "projects") {
+    const items = data.projects || [];
+    $("p-sum").textContent = `${items.length}개 · 누르면 홈을 닫고 엽니다`;
+    if (changed("projects", items)) {
+      const groups = [...new Set(items.map((p) => p.group))].map((name) => {
+        const box = el("div"), grid = el("div", "apps");
+        for (const p of items.filter((x) => x.group === name)) {
+          const b = el("button", "glass app");
+          b.disabled = !p.ok;
+          const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), use = document.createElementNS(ns, "use");
+          svg.setAttribute("class", "ic");
+          use.setAttribute("href", `#i-${{ web: "web", doc: "doc", folder: "folder" }[p.kind] || "apps"}`);
+          svg.append(use);
+          const text = el("span");
+          text.append(el("b", "", p.name), el("em", "", p.ok ? p.desc : "파일을 찾을 수 없어요"));
+          b.append(svg, text);
+          b.addEventListener("click", () => api("/api/open", { id: p.id }).catch(() => toast("열지 못했어요")));
+          grid.append(b);
+        }
+        box.append(el("h2", "", name), grid);
+        return box;
+      });
+      $("p-groups").replaceChildren(...groups);
+      if (!items.length) $("p-groups").append(el("p", "empty", "jarvis_data/projects.json 에 적으면 여기에 보여요"));
+    }
+  }
+
+  if (screen === "tasks") Todo.render(data);
+
+  if (screen === "status") {
+    const up = stats.uptime || 0;
+    $("c-up").textContent = `PC 켠 지 ${Math.floor(up / 3600)}시간 ${Math.floor(up % 3600 / 60)}분`;
+    gauge("CPU", stats.cpu);
+    gauge("메모리", stats.mem);
+    gauge("배터리", stats.battery, stats.charging ? "배터리 · 충전 중" : "배터리");
+    const st = data.status || { engines: [], links: [], net: { ms: null, level: "warn" } };
+    gauge("네트워크", netScore(st.net), "네트워크", netText(st.net));
+    lamps("s-engines", st.engines);
+    lamps("s-links", st.links.length ? st.links : [{ name: "확인하는 중", level: "warn", text: "" }]);
+  }
+
+  if (screen === "memory") renderMemory();
+
+  if (screen === "control") {
+    tile("t-motion", data.motion, data.motion ? "켜짐" : "꺼짐");
+    tile("t-hud", data.hud, data.hud ? "켜짐" : "꺼짐");
+    tile("t-face", false, (data.face ? "등록됨" : "등록 안 됨") + " · 홈을 닫고 시작");
+  }
+
+  if (screen === "control" && data.status && data.status.proactive) {
+    if (changed("pro", data.status.proactive)) {
+      $("pro-list").replaceChildren(...PRO.map(([key, name, desc]) => {
+        const row = el("div", "opt"), text = el("div"), b = el("button", "switch"), on = data.status.proactive[key];
+        text.append(el("b", "", name), el("small", "", desc));
+        b.setAttribute("role", "switch");
+        b.setAttribute("aria-checked", on);
+        b.setAttribute("aria-label", name);
+        b.addEventListener("click", () => api("/api/action", { name: "proactive", key }).catch(() => toast("바꾸지 못했어요")));
+        row.append(text, b);
+        return row;
+      }));
+    }
+    const r = data.status.remote;
+    $("phone").setAttribute("aria-checked", r.on);
+    $("phone-text").textContent = r.on
+      ? "켜져 있어요. 휴대폰 Claude 앱 → Code 에서 ‘자비스 (집 PC)’를 열고 말을 걸면 이 PC가 일해요. 바꾸거나 실행하는 일은 휴대폰에서 허용을 눌러야 해요."
+      : "같은 계정으로 로그인한 휴대폰 Claude 앱에서 이 PC의 자비스에게 일을 시킬 수 있어요. PC가 켜져 있어야 하고, 충전 중에는 잠들지 않게 해요.";
+    $("phone-link").hidden = !r.link;
+    $("phone-link").textContent = r.link;
+  }
+
+  if (screen === "voice") {
+    const v = data.voice_state;
+    const st = data.status || { engines: [], net: { ms: null, level: "warn" }, talk: [], wake: true };
+    $("v-hint").textContent = !data.voice ? "음성 자비스가 꺼져 있어요"
+      : v.state !== "idle" ? "" : st.wake ? "“Hey Jarvis” 라고 부르거나 말하기를 누르세요" : "호출어를 껐어요. 말하기 버튼은 계속 쓸 수 있어요";
+    const wake = st.wake ? "호출어 듣는 중 · 누르면 끄기" : "호출어 꺼짐 · 누르면 켜기";
+    $("wake").setAttribute("aria-pressed", st.wake);
+    $("wake").setAttribute("aria-label", wake);
+    $("wake").title = wake;
+    $("wake-icon").setAttribute("href", st.wake ? "#i-ear" : "#i-ear-off");
+    lamps("v-engines", st.engines);
+    bars([["CPU", stats.cpu], ["메모리", stats.mem], [stats.charging ? "배터리 · 충전 중" : "배터리", stats.battery],
+      ["네트워크", netScore(st.net), netText(st.net)]]);
+    renderTalk(st.talk);
+    const mid = $("v-mid").getBoundingClientRect();
+    core && core.setStage(mid.left + mid.width / 2, mid.width);
+  }
+}
+
+/* ---------- 날씨 · 신호등 · 대화 · 기억 ---------- */
+const NS = "http://www.w3.org/2000/svg";
+function icon(name, cls) {
+  const svg = document.createElementNS(NS, "svg"), use = document.createElementNS(NS, "use");
+  svg.setAttribute("class", "ic" + (cls ? " " + cls : ""));
+  use.setAttribute("href", "#i-" + name);
+  svg.append(use);
+  return svg;
+}
+const skyIcon = (sky, day) => sky === "clear" && day === false ? "moon" : sky;
+const deg = (n) => `${Math.round(n) || 0}°`;
+
+function renderSky(w) {
+  $("sky").hidden = !w;
+  if (!w || !changed("sky", w)) return;
+  $("sky-icon").setAttribute("href", "#i-" + skyIcon(w.sky, w.day));
+  $("sky-icon").parentNode.classList.toggle("sun", w.sky === "clear" && w.day);
+  $("sky-temp").textContent = deg(w.temp);
+  $("sky-name").textContent = `${w.city} · ${w.name}`;
+  $("sky-more").textContent = `체감 ${deg(w.feels)} · 습도 ${w.humidity}% · 바람 ${w.wind}m/s`;
+  const cell = (top, r, main, wet) => {
+    const li = el("li", r.sky === "clear" && r.day !== false ? "sun" : "");
+    li.append(el("span", "", top), icon(skyIcon(r.sky, r.day)), el("b", "", main));
+    if (wet) li.append(el("em", "", r.rain >= 10 ? `${r.rain}%` : ""));   // 비 소식이 있는 줄에만 확률 칸
+    li.title = `${r.name} · 비 올 확률 ${r.rain ?? "-"}%`;
+    return li;
+  };
+  const wet = (rows) => rows.some((r) => r.rain >= 10);
+  $("sky-hours").replaceChildren(...w.hours.map((r) => cell(`${+r.at}시`, r, deg(r.temp), wet(w.hours))));
+  $("sky-days").replaceChildren(...w.days.map((r, i) =>
+    cell(i ? "일월화수목금토"[new Date(r.date + "T00:00").getDay()] : "오늘", r, `${deg(r.max)} / ${deg(r.min)}`, wet(w.days))));
+}
+
+const LEVEL = { ok: "정상", warn: "주의", bad: "문제", off: "사용 안 함" };
+function lamps(id, rows) {
+  if (!changed(id, rows)) return;
+  $(id).replaceChildren(...rows.map((r) => {
+    const li = el("li"), dot = el("i", r.level);
+    dot.setAttribute("role", "img");
+    dot.setAttribute("aria-label", LEVEL[r.level] || "");
+    dot.title = LEVEL[r.level] || "";
+    li.append(dot, el("span", "", r.name), el("small", "", r.text));
+    return li;
+  }));
+}
+
+const netScore = (n) => n.ms === null ? (n.level === "bad" ? 0 : null) : Math.max(10, Math.round(100 - n.ms / 5));
+const netText = (n) => n.ms === null ? (n.level === "bad" ? "끊김" : "–") : `${n.ms}ms`;
+
+function bars(rows) {
+  const box = $("v-bars");
+  while (box.children.length < rows.length) {
+    const d = el("div", "bar"), p = el("p"), track = el("div");
+    p.append(el("span"), el("b"));
+    track.append(el("i"));
+    d.append(p, track);
+    box.append(d);
+  }
+  rows.forEach(([name, value, text], i) => {
+    const d = box.children[i], known = typeof value === "number";
+    d.querySelector("span").textContent = name;
+    d.querySelector("b").textContent = text || (known ? value + "%" : "–");
+    d.querySelector("i").style.width = (known ? value : 0) + "%";
+  });
+}
+
+/* 음성이나 글로 맡긴 일: 퍼센트, 단계, 지금 하는 일, 지나온 일 */
+const JOB = { run: "진행 중", wait: "허용을 기다리는 중", done: "끝났어요", error: "끝내지 못했어요" };
+function renderJob(job) {
+  const going = !!job && (job.state === "run" || job.state === "wait"), pct = job ? (job.est ? "약 " : "") + job.pct + "%" : "";
+  $("job").hidden = !job;
+  $("job-pill").hidden = !going || screen === "voice" || screen === "war";
+  if (!job) return;
+  const sec = Math.max(0, Math.round((going ? Date.now() / 1000 + offset : job.updated) - job.started));
+  const took = sec < 60 ? `${sec}초` : `${Math.floor(sec / 60)}분 ${sec % 60}초`;
+  $("job-state").textContent = [JOB[job.state], job.total ? `${Math.min(job.done + (going ? 1 : 0), job.total)}/${job.total} 단계` : "", took].filter(Boolean).join(" · ");
+  $("job-pill").textContent = `자비스 작업 ${pct} · ${job.current || job.action || job.title}`;
+  if (!changed("job", job)) return;
+  $("job").dataset.state = job.state;
+  $("job-title").textContent = job.title;
+  $("job-pct").textContent = pct;
+  $("job-bar").setAttribute("aria-valuenow", job.pct);
+  $("job-bar").firstElementChild.style.width = job.pct + "%";
+  $("job-steps").replaceChildren(...job.steps.map(([name, state]) => {
+    const li = el("li", state);
+    li.append(el("i", "", state === "completed" ? "✓" : ""), el("span", "", name));
+    if (state === "in_progress") li.setAttribute("aria-current", "step");
+    return li;
+  }));
+  $("job-now").textContent = going ? "지금: " + (job.action || "생각하는 중") : job.summary;
+  $("job-log").replaceChildren(...job.log.slice(-30).reverse().map((r) => {
+    const li = el("li", r.ok === false ? "bad" : "");
+    li.append(el("time", "", new Date(r.t * 1000).toTimeString().slice(0, 8)), el("span", "", r.text),
+      el("small", "", r.ok === null ? "하는 중" : r.ok ? (r.sec ? `${r.sec}초` : "✓") : "실패"));
+    return li;
+  }));
+}
+
+function renderTalk(talk) {
+  $("talk-clear").hidden = !talk.length;
+  if (!changed("talk", talk)) return;
+  const log = $("talk-log");
+  log.replaceChildren(...talk.map((m) => {
+    const li = el("li", m.who === "me" ? "me" : "jarvis", m.text);
+    li.append(el("time", "", new Date(m.t * 1000).toTimeString().slice(0, 5)));
+    return li;
+  }));
+  if (!talk.length) log.append(el("li", "empty", "아직 나눈 대화가 없어요. 자비스를 켜 둔 동안의 대화만 보여요."));
+  log.scrollTop = log.scrollHeight;
+}
+
+const PRO = [["brief", "아침 브리핑", "하루 처음 켰을 때 날씨·할 일·못 끝낸 작업"], ["rest", "휴식 권유", "한 시간 넘게 쉬지 않으면 (카메라가 켜져 있으면 50분 눈 휴식)"],
+  ["deadline", "마감 알림", "마감 1시간 전, 저녁 6시에 남은 일을 휴대폰으로도"], ["routine", "습관 제안", "이 시간에 자주 쓰던 프로그램을 물어봄"],
+  ["away", "자리 비움 소식", "잠긴 동안 Claude 작업이 끝나거나 답을 기다리면 휴대폰(ntfy)으로"]];
+$("phone").addEventListener("click", async () => {
+  const on = $("phone").getAttribute("aria-checked") !== "true";
+  if (on && !confirm("휴대폰에서 이 PC를 쓸 수 있게 켤까요?\n\n내 Claude 계정으로 로그인한 기기에서 이 PC의 파일을 보고 명령을 시킬 수 있게 됩니다. 언제든 여기서 끌 수 있어요.")) return;
+  $("phone").disabled = true;
+  toast(on ? "연결을 켜고 있어요…" : "끄고 있어요…");
+  try { toast((await api("/api/action", { name: on ? "remoteOn" : "remoteOff" })).message); } catch (e) { toast("바꾸지 못했어요"); }
+  $("phone").disabled = false;
+});
+
+let editingNote = null;
+function renderMemory(force) {
+  const all = (data.status && data.status.memory) || [];
+  const q = $("m-search").value.trim().toLowerCase();
+  const items = all.filter((m) => m.text.toLowerCase().includes(q)).reverse();
+  $("m-sum").textContent = `자비스가 이 PC에 저장한 기억 ${all.length}개`;
+  if (editingNote !== null && !force) return;            // 고치는 중에는 다시 그리지 않음
+  if (!changed("memory", [items, editingNote]) && !force) return;
+  const save = async (body, done) => {
+    try {
+      await api("/api/memory", body);
+      editingNote = null;
+      data.status.memory = body.op === "delete" ? all.filter((m) => m.id !== body.id)
+        : all.map((m) => m.id === body.id ? { ...m, text: body.text.trim() } : m);
+      renderMemory(true);
+      toast(done);
+    } catch (e) { toast(e.detail || "바꾸지 못했어요"); }
+  };
+  $("notes").replaceChildren(...items.map((m) => {
+    const card = el("article", "glass note"), foot = el("div", "foot");
+    const btn = (name, label, fn) => {
+      const b = el("button", "icon-btn");
+      b.type = "button"; b.title = label;
+      b.setAttribute("aria-label", `${label}: ${m.text.slice(0, 40)}`);
+      b.append(icon(name));
+      b.addEventListener("click", fn);
+      return b;
+    };
+    const chip = (text, fn) => { const b = el("button", "chip", text); b.addEventListener("click", fn); return b; };
+    foot.append(el("span", "", m.date));
+    if (editingNote === m.id) {
+      const area = el("textarea");
+      area.value = m.text; area.maxLength = 500; area.setAttribute("aria-label", "기억 내용");
+      foot.append(chip("취소", () => { editingNote = null; renderMemory(true); }),
+        chip("저장", () => save({ op: "edit", id: m.id, text: area.value }, "고쳤어요")));
+      card.append(area, foot);
+      setTimeout(() => area.focus());
+    } else {
+      foot.append(btn("pen", "고치기", () => { editingNote = m.id; renderMemory(true); }),
+        btn("trash", "지우기", () => confirm(`이 기억을 지울까요? 되돌릴 수 없어요.\n\n${m.text}`) && save({ op: "delete", id: m.id }, "지웠어요")));
+      card.append(el("p", "", m.text), foot);
+    }
+    return card;
+  }));
+  if (!items.length) $("notes").append(el("p", "empty", q ? "찾는 기억이 없어요" : "아직 기억한 것이 없어요. “기억해 줘” 라고 말해 보세요"));
+}
+$("m-search").addEventListener("input", () => data && renderMemory(true));
+$("kakao-renew").addEventListener("click", async (e) => {
+  e.target.disabled = true;
+  try { toast((await api("/api/action", { name: "kakaoRenew" })).message); } catch (err) { toast("갱신하지 못했어요"); }
+  e.target.disabled = false;
+});
+
+const gauges = {};
+function gauge(name, value, label, shown) {
+  if (!gauges[name]) {
+    const card = el("article", "glass card gauge");
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 112 112");
+    const ring = (cls) => {
+      const c = document.createElementNS(ns, "circle");
+      c.setAttribute("cx", 56); c.setAttribute("cy", 56); c.setAttribute("r", 49);
+      c.setAttribute("class", cls);
+      svg.append(c);
+      return c;
+    };
+    ring("track");
+    const arc = ring("value");
+    arc.style.strokeDasharray = 2 * Math.PI * 49;
+    const text = el("div"), num = el("strong"), cap = el("p");
+    text.append(num, cap);
+    card.append(svg, text);
+    $("gauges").append(card);
+    gauges[name] = { arc, num, cap };
+  }
+  const g = gauges[name], known = typeof value === "number";
+  g.arc.style.strokeDashoffset = 2 * Math.PI * 49 * (1 - (known ? value : 0) / 100);
+  g.arc.style.opacity = known && value > 0 ? 1 : 0;
+  g.num.textContent = shown || (known ? value + "%" : "–");
+  g.cap.textContent = label || name;
+}
+
+function tile(id, on, text) {
+  const b = $(id);
+  b.classList.toggle("on", on);
+  if (id !== "t-face") b.setAttribute("aria-pressed", on);
+  b.querySelector("em").textContent = text;
+}
+
+/* ---------- 시간·날씨 색 ---------- */
+let themed = "";
+function applyTheme(t) {
+  if (!t) return;
+  const temp = typeof t.temp === "number" ? ` · ${Math.round(t.temp)}°` : "";
+  $("weather").textContent = `${t.city} · ${t.label}${temp}`;
+  const key = t.tones.join();
+  if (key === themed) return;
+  themed = key;
+  ["--deep", "--mid", "--gold", "--core"].forEach((name, i) => document.documentElement.style.setProperty(name, t.tones[i]));
+  core && core.setTones(t.tones);
+}
+
+/* ---------- 마우스 → 입자 ---------- */
+addEventListener("pointermove", (e) => core && screen === "voice" && core.setPointer(e.clientX, e.clientY));
+document.documentElement.addEventListener("pointerleave", () => core && core.setPointer(null));
+addEventListener("pointerdown", (e) => {
+  if (core && screen === "voice" && !e.target.closest("button, input, form, nav, dialog")) core.shock(e.clientX, e.clientY);
+});
+
+/* ---------- 소리 → 입자 ---------- */
+let mic = null, micWant = true;
+
+async function startMic() {
+  if (mic) return;
+  mic = {};                                            // 두 번 열리지 않게 먼저 표시
+  const mine = mic;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (mic !== mine || screen !== "voice") { stream.getTracks().forEach((t) => t.stop()); if (mic === mine) mic = null; return; }
+    const ctx = new AudioContext(), an = ctx.createAnalyser();
+    an.fftSize = 1024;
+    an.smoothingTimeConstant = .55;
+    ctx.createMediaStreamSource(stream).connect(an);    // 분석만 하고 소리를 내거나 저장하지 않음
+    Object.assign(mine, { stream, ctx, an, bins: new Uint8Array(an.frequencyBinCount) });
+    $("mic-react").setAttribute("aria-pressed", "true");
+  } catch (e) {
+    mic = null;
+    toast("마이크를 쓸 수 없어요. 허용하면 목소리에 맞춰 움직여요");
+  }
+}
+
+function stopMic() {
+  if (mic && mic.stream) { mic.stream.getTracks().forEach((t) => t.stop()); mic.ctx.close(); }
+  mic = null;
+  $("mic-react").setAttribute("aria-pressed", "false");
+}
+
+async function autoMic() {             // 전에 허용한 적이 있을 때만 저절로 켬
+  try {
+    const p = await navigator.permissions.query({ name: "microphone" });
+    if (p.state === "granted" && micWant) startMic();
+  } catch (e) { /* 지원하지 않으면 버튼으로 */ }
+}
+
+function micBands() {
+  const { an, bins, ctx } = mic;
+  an.getByteFrequencyData(bins);
+  const hz = ctx.sampleRate / an.fftSize;
+  return [[80, 300], [300, 2000], [2000, 8000]].map(([a, b], i) => {
+    let sum = 0, n = 0;
+    for (let k = Math.floor(a / hz); k < Math.min(bins.length, b / hz); k++, n++) sum += bins[k];
+    return Math.min(1, Math.max(0, sum / n / 255 - [.22, .14, .06][i]) * [1.8, 2.2, 3][i]);
+  });
+}
+
+function audioTick() {
+  requestAnimationFrame(audioTick);
+  if (!core || screen !== "voice") return;
+  const v = data ? data.voice_state : { state: "idle" };
+  let bands = [0, 0, 0];
+  if (v.state === "speak") {
+    const i = Math.floor((Date.now() / 1000 + offset - v.t) / .05);
+    bands = v.bands[i] || bands;
+    core.setState(i >= v.bands.length ? "idle" : "speak");
+  } else {
+    if (mic && mic.an) bands = micBands();
+    core.setState(v.state);
+  }
+  core.setAudio(...bands);
+  const name = LABEL[core.state];
+  if ($("v-state").textContent !== name) $("v-state").textContent = name;
+}
+
+/* ---------- 상태 받아 오기 ---------- */
+let okAt = Date.now(), boot = "", pollTimer = 0, hurry = 0;
+async function poll() {
+  clearTimeout(pollTimer);
+  const asked = Date.now();
+  let got = null;
+  try {
+    got = await api("/api/state");
+  } catch (e) { /* 아래에서 얼마나 오래됐는지로 판단 */ }
+  if (got) {
+    okAt = Date.now();
+    if (boot && got.boot && got.boot !== boot) { location.reload(); return; }   // 자비스가 다시 켜짐 → 새 화면으로
+    boot = got.boot || "";
+  } else if (Date.now() - asked > 60000) okAt = Date.now();                     // 잠들었다 깨어난 직후는 끊김으로 세지 않음
+  $("lost").hidden = Date.now() - okAt < (window.Remote ? 20000 : 8000);
+  if (window.Remote && !got) { clockGap = null; await Remote.find(); }        // PC 를 다시 켜면 주소가 바뀜
+  try {
+    if (got) receive(got);
+  } catch (e) { console.error(e); }                                             // 그리다 난 오류는 연결 끊김이 아님
+  pollTimer = setTimeout(poll, !got ? 1500 : window.Remote ? (document.hidden ? 60000 : Date.now() < hurry || last !== "idle" ? 1200 : 3000) : document.hidden ? 4000 : Date.now() < hurry || screen === "voice" || last !== "idle" ? 250 : 1000);
+}
+
+document.addEventListener("visibilitychange", () => document.hidden || poll());
+/* 방금 바꾼 것이 곧바로 보이게 잠깐 자주 받아 옴 */
+function soon() {
+  hurry = Date.now() + 3000;
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(poll, 200);
+}
+
+function receive(got) {
+    data = got;
+    const v = got.view;                                   // 다른 기기나 음성이 바꾼 화면을 따라감
+    if (v && v.n !== viewed) {
+      const follow = v.by !== ME && (viewed === null ? got.now - v.t < 20 : v.linked || v.by === "jarvis");
+      viewed = v.n;
+      if (follow && v.screen && v.screen !== screen) go(v.screen, true);
+    }
+    if (got.lan) Lab.talk(got.status.talk);
+    offset = data.now - Date.now() / 1000;
+    const s = data.voice_state.state;
+    if (s !== "idle" && last === "idle" && screen !== "voice") { back = screen; go("voice", true); }
+    if (s !== "idle") clearTimeout(backTimer);
+    else if (last !== "idle" && back) {             // 대화 때문에 넘어온 것이면 잠시 뒤 돌아감
+      const to = back;
+      backTimer = setTimeout(() => back === to && go(to), 8000);
+    }
+    last = s;
+    render();
+}
+
+/* ---------- 조작 ---------- */
+const SAID = { briefNow: "곧 브리핑할게요", links: "다시 확인하고 있어요", todoApp: "할 일 앱을 켜요", capture: "화면을 저장할게요", effect: "이펙트를 재생해요", enroll: "카메라를 바라봐 주세요", voice: "말씀하세요", chat: "Claude 를 열어요", tasks: "할 일을 다시 읽어요" };
+
+async function act(name) {
+  try {
+    await api("/api/action", { name });
+    if (SAID[name]) toast(SAID[name]);
+  } catch (e) {
+    toast("실행하지 못했어요. 자비스가 켜져 있는지 확인해 주세요");
+  }
+}
+
+document.addEventListener("jarvis-act", (e) => act(e.detail));
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-go],[data-action]");
+  if (!b) return;
+  if (b.dataset.go) return go(b.dataset.go);
+  if (window.Remote && b.dataset.action === "voice") {                     // 폰에서는 폰의 마이크로
+    toast("말씀하세요");
+    return Remote.listen((text) => { Lab.hear(); api("/api/command", { text }).then(() => { toast(`보냈어요 · ${text}`); soon(); }, () => toast("보내지 못했어요")); }, toast);
+  }
+  if (["voice", "briefNow"].includes(b.dataset.action) && data && !data.voice) return toast("음성 자비스가 꺼져 있어요");
+  act(b.dataset.action);
+});
+
+$("mic-react").addEventListener("click", () => {
+  micWant = !(mic && mic.stream);
+  micWant ? startMic() : stopMic();
+});
+
+$("command").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = $("text").value.trim();
+  if (!text) return;
+  if (data && !data.voice) return toast("음성 자비스가 꺼져 있어 보내지 않았어요");
+  try {
+    await api("/api/command", { text });
+    $("text").value = "";
+    toast("보냈어요");
+  } catch (err) {
+    toast("보내지 못했어요. 다시 시도해 주세요");
+  }
+});
+
+addEventListener("keydown", (e) => {
+  if (e.isComposing || $("edit").open || $("when").open || $("find").open) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { if (e.key === "Escape") e.target.blur(); return; }
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.key === "Escape") { if (!Lab.FAR) act("close"); }
+  else if (e.key === "/") { e.preventDefault(); Lab.open(); }
+  else if (NAMES[+e.key - 1]) go(NAMES[+e.key - 1]);
+});
+addEventListener("resize", render);
+
+const begin = () => {               // lab.js 까지 읽힌 뒤 시작
+document.body.classList.toggle("lan", Lab.FAR);
+document.body.classList.toggle("away", !!window.Remote);
+if (window.Remote) $("lost").textContent = "노트북과 연결이 끊겼어요. 노트북이 켜져 있으면 저절로 다시 이어져요.";
+else if (Lab.FAR) $("lost").textContent = "PC 와 연결이 끊겼어요. PC 홈의 ‘화면 이어받기’에서 QR 을 다시 찍어 주세요.";
+go("today");
+audioTick();
+poll();
+setInterval(render, 5000);
+};
+addEventListener("DOMContentLoaded", () => window.Remote ? Remote.start(begin) : begin());

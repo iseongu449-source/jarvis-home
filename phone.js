@@ -1,0 +1,101 @@
+"use strict";
+/* 폰 앱에서만 쓰는 부분: PC 와 짝짓기, PC 의 지금 주소 찾기, 폰 마이크로 말하기. app.js 보다 먼저 읽힘.
+   암호 함수(Box)는 위젯과 같은 코드 (crypto.js, build_phone.py 가 widget.js 에서 뽑아 만듦). */
+window.Remote = (() => {
+  const MAIL = "https://ntfy.sh/", $ = (id) => document.getElementById(id);
+  const get = (k) => { try { return JSON.parse(localStorage.getItem("jarvis-" + k)); } catch (e) { return null; } };
+  const set = (k, v) => localStorage.setItem("jarvis-" + k, JSON.stringify(v));
+  const found = location.hash.match(/^#(jv[0-9a-f]{28})\.([0-9a-f]{64})$/);
+  if (found) {
+    const old = get("pc");
+    if (!old || old.room !== found[1] || old.key !== found[2]) { set("pc", { room: found[1], key: found[2] }); localStorage.removeItem("jarvis-key"); }
+  }
+  if (location.hash) history.replaceState(null, "", location.pathname);
+  const pc = get("pc");
+  const remote = { base: "", key: get("key") || "", start, find, listen };
+  let begin = null, finding = null;
+
+  function show(title, text, code, label, run) {
+    $("gate").hidden = false;
+    $("gate-title").textContent = title;
+    $("gate-text").textContent = text;
+    $("gate-code").textContent = code || "";
+    $("gate-go").hidden = !label;
+    $("gate-go").textContent = label || "";
+    $("gate-go").onclick = run || null;
+  }
+
+  function pair() {                                      // 이 폰만의 열쇠 쌍. 비밀 쪽은 폰 밖으로 나가지 않음
+    let mine = get("pair");
+    if (!mine) {
+      const secret = crypto.getRandomValues(new Uint8Array(32));
+      mine = { secret: Box.hex(secret), open: Box.hex(Box.x25519(secret, Uint8Array.of(9, ...new Array(31).fill(0)))) };
+      set("pair", mine);
+    }
+    const open = Box.unhex(mine.open), theirs = Box.unhex(pc.key);
+    return { open, key: Box.hex(Box.sha(Box.utf8("jarvis-app-1"), Box.x25519(Box.unhex(mine.secret), theirs), open, theirs)),
+      code: String(BigInt("0x" + Box.hex(Box.sha(Box.utf8("code"), open, theirs).slice(0, 8))) % 10n ** 12n).padStart(12, "0").replace(/(.{4})(?=.)/g, "$1 ") };
+  }
+
+  async function address(key) {
+    const r = await fetch(`${MAIL}${pc.room}-home/json?poll=1&since=latest`, { signal: AbortSignal.timeout(10000) });
+    const line = (await r.text()).trim().split("\n").pop();
+    const got = line && Box.unseal(Box.unhex(key), "home", String(JSON.parse(line).message));
+    return got && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(got.url) ? got.url : "";
+  }
+
+  /* PC 를 다시 켜면 주소가 바뀌므로, 연결이 안 되면 다시 찾음 */
+  function find() {
+    finding = finding || address(remote.key).then((url) => { if (url) remote.base = url; return !!url; }, () => false).finally(() => { setTimeout(() => { finding = null; }, 5000); });
+    return finding;
+  }
+
+  async function ask() {
+    const me = pair();
+    show("노트북과 연결", "노트북의 자비스 홈 → 화면 이어받기 → 위젯·앱 연결하기를 누르고, 이 숫자와 똑같으면 허용하세요.", me.code, "다시 보내기", ask);
+    try { await fetch(`${MAIL}${pc.room}-hi`, { method: "POST", body: "app:" + Box.to64(me.open) }); } catch (e) { $("gate-text").textContent = "인터넷에 연결되지 않았어요. 연결한 뒤 다시 보내기를 눌러 주세요."; return; }
+    const until = Date.now() + 360000;
+    clearInterval(ask.timer);
+    ask.timer = setInterval(async () => {
+      if (Date.now() > until) { clearInterval(ask.timer); $("gate-text").textContent = "시간이 지났어요. 노트북에서 연결하기를 누른 뒤 다시 보내기를 눌러 주세요."; return; }
+      const url = await address(me.key).catch(() => "");
+      if (!url || remote.key) return;
+      clearInterval(ask.timer);
+      remote.key = me.key; remote.base = url;
+      set("key", me.key);
+      $("gate").hidden = true;
+      begin();
+    }, 4000);
+  }
+
+  async function start(run) {
+    begin = run;
+    if (!pc) return show("자비스 홈", "폰 위젯의 ‘홈 열기’나 노트북 ‘화면 이어받기’의 QR 로 한 번 열어 주세요.");
+    if (!remote.key) return ask();
+    show("자비스 홈", "노트북을 찾는 중이에요…");
+    if (!await find()) {
+      show("노트북을 찾지 못했어요", "노트북이 꺼져 있거나 연결을 끊었을 수 있어요. 방금 켰다면 1분쯤 걸려요.", "", "다시 찾기", () => start(run));
+      const again = document.createElement("button");
+      again.className = "link"; again.textContent = "새로 연결하기";
+      again.onclick = () => { localStorage.removeItem("jarvis-key"); remote.key = ""; ask(); };
+      $("gate-text").append(document.createElement("br"), again);
+      return;
+    }
+    $("gate").hidden = true;
+    run();
+  }
+
+  /* 말하기: PC 가 아니라 이 폰의 마이크로 듣고 글로 보냄 */
+  function listen(done, fail) {
+    const Ear = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Ear) return fail("이 브라우저는 말하기를 지원하지 않아요. 키보드의 마이크를 써 주세요");
+    const ear = new Ear();
+    ear.lang = "ko-KR";
+    ear.onresult = (e) => done(e.results[0][0].transcript);
+    ear.onerror = (e) => fail(e.error === "not-allowed" ? "마이크를 허용해 주세요" : "말씀이 들리지 않았어요");
+    ear.start();
+  }
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+  return remote;
+})();
