@@ -53,6 +53,43 @@ async function api(path, body) {
   return r.json();
 }
 
+/* 화면이 스스로 찾은 오류를 노트북으로 보냄 (jarvis_fix 가 받아 고침). 연결이 끊긴 것은 오류로 보지 않고, 못 보낸 것은 두었다가 다시 보냄 */
+const Report = (() => {
+  const told = new Set(), version = () => [(document.querySelector('script[src*="app.js"]') || {}).src || ""].map((s) => (s.split("v=")[1] || "pc"))[0] + (window.JarvisApp && JarvisApp.version ? "/" + JarvisApp.version() : "");
+  let queue = [];
+  try { queue = JSON.parse(localStorage.getItem("errors")) || []; } catch (e) { /* 깨진 기록은 버림 */ }
+  const keep = () => localStorage.setItem("errors", JSON.stringify(queue.slice(-10)));
+  function send(message, stack = "", at = typeof screen === "string" ? screen : "") {
+    message = String(message).slice(0, 400);
+    if (told.has(at + message) || told.size > 8) return;
+    told.add(at + message);
+    queue.push({ where: window.Remote ? "phone" : "pc", screen: at, message, stack: String(stack || "").slice(0, 2500), version: version() });
+    keep();
+    flush();
+  }
+  let going = false;
+  async function flush() {
+    if (going || !queue.length) return;
+    going = true;
+    try { while (queue.length) { await api("/api/report", queue[0]); queue.shift(); keep(); } }
+    catch (e) { if (e.message === "400") { queue.shift(); keep(); } }
+    going = false;
+  }
+  const offline = (e) => !e || ["AbortError", "TimeoutError", "NetworkError", "NotAllowedError"].includes(e.name) || /^\d{3}$/.test(e.message) || /failed to fetch|load failed|networkerror/i.test(e.message || "");
+  addEventListener("error", (e) => { if (e.message && !/ResizeObserver loop|^Script error/.test(e.message)) send(e.message, (e.error && e.error.stack) || `${e.filename}:${e.lineno}`); });
+  addEventListener("unhandledrejection", (e) => { if (!offline(e.reason)) send("처리하지 않은 실패: " + ((e.reason && e.reason.message) || e.reason), e.reason && e.reason.stack); });
+  /* 화면을 연 뒤 스스로 살핌: 옆으로 넘치거나 글 적는 칸이 찌그러졌는가 */
+  function look(name) {
+    if (screen !== name || document.hidden) return;
+    if (document.documentElement.scrollWidth > innerWidth + 2) send(`화면이 옆으로 넘침 (${document.documentElement.scrollWidth} > ${innerWidth})`, "", name);
+    for (const box of $(name).querySelectorAll('input:not([type]), input[type="search"]')) {
+      const w = box.getBoundingClientRect().width;
+      if (w && w < 90) send(`입력칸이 너무 좁음: ${box.getAttribute("aria-label") || box.id} (${Math.round(w)}px)`, "", name);
+    }
+  }
+  return { send, flush, look };
+})();
+
 let toastTimer = 0;   // 알림 문구
 function toast(text, label, fn) {
   const t = $("toast");
@@ -75,6 +112,7 @@ function go(name, auto) {
   document.querySelectorAll(".rail [data-go]").forEach((b) => b.toggleAttribute("aria-current", false));
   (document.querySelector(`.rail [data-go="${name}"]`) || document.querySelector(`.rail [data-go="${["status", "link"].includes(name) ? "control" : "lab"}"]`)).setAttribute("aria-current", "page");
   document.body.classList.toggle("on-voice", name === "voice");
+  setTimeout(() => Report.look(name), 1200);
   if (!auto && data && data.view && data.view.linked) api("/api/view", { screen: name, by: ME }).then((r) => { viewed = r.n; }, () => {});
   Lab.poll();
   if (name === "voice" || name === "war") {
@@ -577,8 +615,8 @@ async function poll() {
   $("lost").hidden = Date.now() - okAt < (window.Remote ? 20000 : 8000);
   if (window.Remote && !got) { clockGap = null; await Remote.find(); }        // PC 를 다시 켜면 주소가 바뀜
   try {
-    if (got) receive(got);
-  } catch (e) { console.error(e); }                                             // 그리다 난 오류는 연결 끊김이 아님
+    if (got) { receive(got); Report.flush(); }
+  } catch (e) { console.error(e); Report.send(e.message, e.stack); }                                             // 그리다 난 오류는 연결 끊김이 아님
   pollTimer = setTimeout(poll, !got ? 1500 : window.Remote ? (document.hidden ? 60000 : Date.now() < hurry || last !== "idle" ? 1200 : 3000) : document.hidden ? 4000 : Date.now() < hurry || screen === "voice" || last !== "idle" ? 250 : 1000);
 }
 
@@ -638,9 +676,10 @@ document.addEventListener("click", (e) => {
 });
 
 
-/* 고른 모델을 기억해 명령과 함께 보냄. 자동이면 간단한 말은 빠른 모델이, 일은 Sonnet 이 함 */
+/* 고른 모델을 기억해 명령과 함께 보냄. 기본은 Sonnet 5.6 */
 const command = (text) => ({ text, model: $("model").value });
-$("model").value = localStorage.getItem("model") || "";
+$("model").value = localStorage.getItem("model");
+if (!$("model").value) $("model").selectedIndex = 0;          // 고른 적이 없거나 없어진 모델이면 기본
 $("model").addEventListener("change", () => localStorage.setItem("model", $("model").value));
 
 $("command").addEventListener("submit", async (e) => {

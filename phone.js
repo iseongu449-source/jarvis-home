@@ -133,6 +133,18 @@ window.Remote = (() => {
     addEventListener("appinstalled", () => { $("install").hidden = true; });
   }
 
+  /* 화면 코드가 고쳐졌으면 앱으로 돌아왔을 때와 10분마다 새것으로. 글을 적는 중이면 다음에 */
+  const stamp = (text) => (text.match(/app\.js\?v=(\w+)/) || [])[1];
+  async function renew() {
+    if (document.hidden || [...document.querySelectorAll("input, textarea")].some((x) => x === document.activeElement || (x.id === "text" && x.value))) return;
+    try {
+      const now = stamp(await (await fetch("./index.html", { cache: "no-store" })).text()), mine = stamp(document.querySelector('script[src*="app.js"]').src.split("/").pop());
+      if (now && mine && now !== mine) location.reload();
+    } catch (e) { /* 인터넷이 없음: 다음에 */ }
+  }
+  document.addEventListener("visibilitychange", () => setTimeout(renew, 1500));
+  setInterval(renew, 600000);
+
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
   return remote;
 })();
