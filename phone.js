@@ -44,6 +44,12 @@ window.Remote = (() => {
     return got && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(got.url) ? got.url : "";
   }
 
+  async function waiting() {
+    const r = await fetch(`${MAIL}${pc.room}-pair/json?poll=1&since=latest`, { signal: AbortSignal.timeout(10000) });
+    const line = (await r.text()).trim().split("\n").pop(), got = line ? JSON.parse(JSON.parse(line).message) : {};
+    return Date.now() / 1000 - got.t < 360 && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(got.url) ? got.url : "";
+  }
+
   /* PC 를 다시 켜면 주소가 바뀌므로, 연결이 안 되면 다시 찾음 */
   function find() {
     finding = finding || address(remote.key).then((url) => { if (url) remote.base = url; return !!url; }, () => false).finally(() => { setTimeout(() => { finding = null; }, 5000); });
@@ -52,14 +58,19 @@ window.Remote = (() => {
 
   async function ask() {
     const me = pair();
-    show("노트북과 연결", "노트북의 자비스 홈 → 화면 이어받기 → 위젯·앱 연결하기를 누르고, 이 숫자와 똑같으면 허용하세요.", me.code, "다시 보내기", ask);
-    try { await fetch(`${MAIL}${pc.room}-hi`, { method: "POST", body: "app:" + Box.to64(me.open) }); } catch (e) { $("gate-text").textContent = "인터넷에 연결되지 않았어요. 연결한 뒤 다시 보내기를 눌러 주세요."; return; }
+    show("노트북과 연결", "노트북의 자비스 홈 → 화면 이어받기 → 위젯·앱 연결하기를 누르고, 이 숫자와 똑같으면 허용하세요.", me.code, "다시 시작", ask);
     const until = Date.now() + 360000;
+    let told = "";
     clearInterval(ask.timer);
     ask.timer = setInterval(async () => {
-      if (Date.now() > until) { clearInterval(ask.timer); $("gate-text").textContent = "시간이 지났어요. 노트북에서 연결하기를 누른 뒤 다시 보내기를 눌러 주세요."; return; }
+      if (Date.now() > until) { clearInterval(ask.timer); $("gate-text").textContent = "시간이 지났어요. 노트북에서 연결하기를 누른 뒤 다시 시작을 눌러 주세요."; return; }
       const url = await address(me.key).catch(() => "");
-      if (!url || remote.key) return;
+      if (remote.key) return;
+      if (!url) {                                        // 아직 허용 전: 노트북이 기다리는 주소를 찾아 이 폰의 공개 열쇠를 전함
+        const at = await waiting().catch(() => "");
+        if (at && at !== told) await fetch(at + "/api/pair", { method: "POST", body: JSON.stringify({ key: Box.to64(me.open) }) }).then((r) => { if (r.ok) { told = at; $("gate-text").textContent = "노트북에 숫자가 떴어요. 똑같으면 노트북에서 허용을 누르세요."; } }, () => {});
+        return;
+      }
       clearInterval(ask.timer);
       remote.key = me.key; remote.base = url;
       set("key", me.key);

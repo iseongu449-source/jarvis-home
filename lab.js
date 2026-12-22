@@ -88,6 +88,7 @@ const Lab = (() => {
   /* ---------- 기능 목록과 찾기 ---------- */
   const act = (name) => () => document.dispatchEvent(new CustomEvent("jarvis-act", { detail: name }));
   const focus = (id) => setTimeout(() => $(id).querySelector("input").focus(), 60);
+  /* 맨 끝 숫자가 1 이면 PC 에서만, 2 면 PC 와 폰 앱에서 */
   const ITEMS = [
     ["radar", "정보 레이더", "관심 주제의 새 소식을 24시간 살피고 중요한 것만 골라 줘요", "radar", "뉴스 소식 알림 모니터링 감시 트렌드 이슈 속보 밤사이 관심사 주제 구독 입시 일정 정보 찾아 줘 요즘 무슨 일", () => go("radar"), "기본"],
     ["log", "기록 · 블랙박스", "전에 한 일, 본 창, 나눈 대화를 되감아 찾아요", "log", "타임라인 시간 여행 과거 예전 어제 지난주 며칠 전 그때 찾던 에러 해결 방법 다시 뭐 했지 얼마나 오래 썼지 사용 시간 스크린타임 히스토리 되돌아보기", () => go("log"), "기본"],
@@ -111,7 +112,7 @@ const Lab = (() => {
     ["enroll", "얼굴 등록", "잠금 화면을 내 얼굴로 풀어요", "face", "잠금 얼굴 인식 보안 face lock 로그인", act("enroll"), "", 1],
     ["hud", "카드 보이기·숨기기", "바탕 화면 왼쪽 아래 카드를 켜고 꺼요", "hud", "hud 위젯 숨기기 표시 작은 창", act("hud"), "", 1],
     ["effect", "작업 이펙트", "홈을 닫고 이펙트를 재생해요", "spark", "효과 파티클 애니메이션 멋진", act("effect"), "", 1],
-  ].filter((i) => !FAR || !i[7] || (i[7] === 2 && window.Remote))      // 1: PC 에서만, 2: 폰 앱에서도.map(([id, name, desc, ic, words, run, tag]) => ({ id, name, desc, ic, words, run, tag }));
+  ].filter((i) => !FAR || !i[7] || (i[7] === 2 && window.Remote)).map(([id, name, desc, ic, words, run, tag]) => ({ id, name, desc, ic, words, run, tag }));
 
   const flat = (s) => s.toLowerCase().replace(/[^0-9a-z가-힣]/g, "");
   const grams = (s) => { const out = new Set(); for (let i = 0; i < s.length - 1; i++) out.add(s.slice(i, i + 2)); return out; };
