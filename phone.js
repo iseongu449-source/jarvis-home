@@ -81,7 +81,7 @@ window.Remote = (() => {
 
   async function start(run) {
     begin = run;
-    if (!pc) return show("자비스 홈", "폰 위젯의 ‘홈 열기’나 노트북 ‘화면 이어받기’의 QR 로 한 번 열어 주세요.");
+    if (!pc) return show("자비스 홈", "폰 위젯의 큰 글씨나 ‘홈 열기’를 눌러 한 번 열어 주세요.");
     if (!remote.key) return ask();
     show("자비스 홈", "노트북을 찾는 중이에요…");
     if (!await find()) {
@@ -105,6 +105,22 @@ window.Remote = (() => {
     ear.onresult = (e) => done(e.results[0][0].transcript);
     ear.onerror = (e) => fail(e.error === "not-allowed" ? "마이크를 허용해 주세요" : "말씀이 들리지 않았어요");
     ear.start();
+  }
+
+  /* 앱처럼: 설치했으면 주소창이 없음. 아직이면 설치를 권하고, 화면을 처음 누를 때 전체 화면으로 (브라우저가 누른 뒤에만 허락함) */
+  const installed = () => matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
+  if (!installed()) {
+    document.addEventListener("click", () => {
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+    }, { once: true });
+    addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      if (get("later") > Date.now()) return;
+      $("install").hidden = false;
+      $("install-go").onclick = async () => { $("install").hidden = true; e.prompt(); };
+      $("install-no").onclick = () => { $("install").hidden = true; set("later", Date.now() + 7 * 86400000); };
+    });
+    addEventListener("appinstalled", () => { $("install").hidden = true; });
   }
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});

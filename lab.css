@@ -223,6 +223,8 @@ body.away main { padding-top: env(safe-area-inset-top); }
 .gate h1 { font-size: 26px; }
 .gate .widget-code { font-size: 30px; }
 .gate .widget-code:empty { display: none; }
+.install { position: fixed; z-index: 10; left: 12px; right: 12px; bottom: 96px; display: flex; align-items: center; gap: 10px; border-radius: 22px; padding: 12px 14px 12px 18px; font-size: 14px; background: rgba(28, 25, 32, .97); }
+.install span { flex: 1; }
 .widget .opt { width: 100%; }
 @media (max-height: 800px) and (min-width: 721px) {
   .news button { padding: 9px 16px; }
