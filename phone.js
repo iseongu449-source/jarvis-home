@@ -47,7 +47,7 @@ window.Remote = (() => {
   async function waiting() {
     const r = await fetch(`${MAIL}${pc.room}-pair/json?poll=1&since=latest`, { signal: AbortSignal.timeout(10000) });
     const line = (await r.text()).trim().split("\n").pop(), got = line ? JSON.parse(JSON.parse(line).message) : {};
-    return Date.now() / 1000 - got.t < 360 && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(got.url) ? got.url : "";
+    return Date.now() / 1000 - got.t < 43200 && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(got.url) ? got.url : "";
   }
 
   /* PC 를 다시 켜면 주소가 바뀌므로, 연결이 안 되면 다시 찾음 */
@@ -58,12 +58,12 @@ window.Remote = (() => {
 
   async function ask() {
     const me = pair();
-    show("노트북과 연결", "노트북의 자비스 홈 → 화면 이어받기 → 위젯·앱 연결하기를 누르고, 이 숫자와 똑같으면 허용하세요.", me.code, "다시 시작", ask);
+    show("노트북과 연결", "노트북을 찾는 중이에요. 노트북 화면에 숫자가 저절로 떠요.", me.code, "다시 시작", ask);
     const until = Date.now() + 360000;
     let told = "";
     clearInterval(ask.timer);
     ask.timer = setInterval(async () => {
-      if (Date.now() > until) { clearInterval(ask.timer); $("gate-text").textContent = "시간이 지났어요. 노트북에서 연결하기를 누른 뒤 다시 시작을 눌러 주세요."; return; }
+      if (Date.now() > until) { clearInterval(ask.timer); $("gate-text").textContent = "시간이 지났어요. 노트북이 켜져 있는지 보고 다시 시작을 눌러 주세요."; return; }
       const url = await address(me.key).catch(() => "");
       if (remote.key) return;
       if (!url) {                                        // 아직 허용 전: 노트북이 기다리는 주소를 찾아 이 폰의 공개 열쇠를 전함

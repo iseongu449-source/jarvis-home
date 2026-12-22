@@ -95,7 +95,7 @@ const Lab = (() => {
     ["council", "가상 회의실", "현실주의자·낙관론자·실행가가 토론하고 결론을 내려요", "council", "토론 고민 상담 아이디어 브레인스토밍 의견 조언 진로 기획 발표 주제 결정 못 하겠어 어떻게 할까 논쟁 관점 장단점", () => { go("council"); focus("council-form"); }],
     ["compare", "비교 보드", "웹을 조사해 표와 그래프로 비교해요", "compare", "비교 조사 추천 뭐가 더 나아 살까 구매 스펙 가격 장단점 제품 표 차트 그래프 크롤링 검색 vs 대결 고르기", () => { go("compare"); focus("compare-form"); }],
     ["war", "워룸", "남은 시간과 꼭 할 일 3가지만 남기고 집중해요", "war", "집중 모드 시험 기간 마감 데드라인 발표 전날 벼락치기 공부 타이머 방해 금지 방해 차단 디데이 카운트다운 초집중", () => go("war")],
-    ["link", "화면 이어받기 · 휴대폰 위젯", "태블릿이나 휴대폰에서 보던 화면을 이어 보고 위젯을 연결해요", "link", "위젯 안드로이드 원격 밖에서 태블릿 휴대폰 핸드폰 폰 아이패드 넘기기 넘겨 줘 옮기기 핸드오프 동기화 미러링 다른 기기 침대 거실 qr", () => go("link")],
+    ["link", "폰 연결", "Claude 앱, 위젯, 홈 앱, 태블릿으로 자비스를 써요", "link", "위젯 안드로이드 원격 밖에서 외출 리모트 조종 부리기 클로드 앱 화면 이어받기 태블릿 휴대폰 핸드폰 폰 아이패드 넘기기 넘겨 줘 옮기기 핸드오프 동기화 미러링 다른 기기 침대 거실 qr", () => go("link")],
     ["voice", "자비스와 대화", "말하거나 글로 명령해요", "core", "음성 대화 채팅 명령 말하기 물어보기 파티클 마이크 챗봇", () => go("voice")],
     ["listen", "말하기 시작", "지금 바로 듣기를 시작해요", "mic", "음성 인식 듣기 마이크 켜기 부르기", act("voice"), "", 1],
     ["tasks", "할 일", "할 일 추가·완료·날짜 바꾸기, 달력", "tasks", "투두 todo 숙제 과제 수행평가 일정 달력 캘린더 마감 추가 체크리스트 계획 클래스룸", () => go("tasks")],
@@ -103,15 +103,11 @@ const Lab = (() => {
     ["today", "오늘", "날씨, 지금 할 일, 최근 작업", "today", "홈 첫 화면 날씨 기온 비 우산 요약 대시보드", () => go("today")],
     ["memory", "기억", "자비스가 기억한 것을 보고 고쳐요", "memory", "메모 메모리 취향 기억해 잊어 노트 저장한 것", () => go("memory"), "", 2],
     ["projects", "프로젝트", "내가 만든 앱과 문서를 열어요", "apps", "내가 만든 것 앱 열기 폴더 파일 작품 실행", () => go("projects"), "", 2],
-    ["status", "상태", "CPU·배터리·인터넷·연결을 확인해요", "pulse", "느려 성능 메모리 배터리 네트워크 와이파이 속도 연결 오류 점검 카카오 토큰", () => go("status")],
-    ["control", "제어", "모션 인식, 알림, 휴대폰 연결을 켜고 꺼요", "control", "설정 환경설정 옵션 켜기 끄기 스위치 손동작 제스처 카메라", () => go("control"), "", 2],
+    ["status", "PC 와 연결 상태", "CPU·배터리·인터넷·자가 점검을 봐요", "pulse", "느려 성능 메모리 배터리 네트워크 와이파이 속도 연결 오류 점검 카카오 토큰", () => go("status")],
+    ["control", "설정", "손동작, 바탕 화면 카드, 알림을 켜고 꺼요", "control", "제어 hud 위젯 숨기기 모션 설정 환경설정 옵션 켜기 끄기 스위치 손동작 제스처 카메라", () => go("control"), "", 2],
     ["capture", "화면 캡처", "홈을 닫고 화면을 저장해요", "capture", "스크린샷 캡쳐 사진 저장 화면 찍기", act("capture"), "", 1],
-    ["chat", "Claude 열기", "홈을 닫고 Claude 를 열어요", "chat", "클로드 코딩 개발 채팅창", act("chat"), "", 1],
     ["brief", "지금 브리핑", "날씨와 할 일을 소리로 알려 줘요", "today", "아침 브리핑 읽어 줘 요약 알려 줘 오늘 일정 보고", act("briefNow")],
-    ["phone", "휴대폰에서 부리기", "밖에서도 휴대폰 Claude 앱으로 이 PC 에 일을 시켜요", "phone", "원격 외출 밖에서 리모트 조종 remote", () => go("control"), "", 1],
     ["enroll", "얼굴 등록", "잠금 화면을 내 얼굴로 풀어요", "face", "잠금 얼굴 인식 보안 face lock 로그인", act("enroll"), "", 1],
-    ["hud", "카드 보이기·숨기기", "바탕 화면 왼쪽 아래 카드를 켜고 꺼요", "hud", "hud 위젯 숨기기 표시 작은 창", act("hud"), "", 1],
-    ["effect", "작업 이펙트", "홈을 닫고 이펙트를 재생해요", "spark", "효과 파티클 애니메이션 멋진", act("effect"), "", 1],
   ].filter((i) => !FAR || !i[7] || (i[7] === 2 && window.Remote)).map(([id, name, desc, ic, words, run, tag]) => ({ id, name, desc, ic, words, run, tag }));
 
   const flat = (s) => s.toLowerCase().replace(/[^0-9a-z가-힣]/g, "");
@@ -204,7 +200,7 @@ const Lab = (() => {
 
   function hub() {
     if (!changed("hub", [state.radar.on, state.timeline])) return;
-    $("hub").replaceChildren(...ITEMS.map((i) => {
+    $("hub").replaceChildren(...ITEMS.filter((i) => !["today", "voice", "tasks", "log", "control", "listen", "pomo", "brief", "enroll"].includes(i.id)).map((i) => {      // 막대나 설정에 이미 있는 것은 뺌 (찾기에는 나옴)
       const b = button("glass tile", undefined, i.run), name = el("b", "", i.name);
       if (i.tag && (i.id === "radar" ? state.radar.on : state.timeline)) name.append(el("i", "", "늘 켜짐"));
       b.append(icon(i.ic), name, el("em", "", i.desc));
@@ -505,8 +501,8 @@ const Lab = (() => {
   let voiceOn = false, heard = 0;
   function handoff() {
     const l = state.link, near = l.on && !FAR && Date.now() / 1000 + offset - l.seen < 12;
-    $("link-sum").textContent = FAR ? "PC 와 이어져 있어요" : near ? "다른 기기와 이어졌어요" : l.on ? "QR 을 찍으면 이어져요" : "지금은 꺼져 있어요";
-    $("link-text").textContent = FAR ? window.Remote ? "노트북이 켜져 있으면 어디서든 이어져요." : `${clock(l.until)} 까지 이어져요. 화면을 바꾸면 PC 도 따라가요.` : l.on ? `${clock(l.until)} 에 저절로 끊겨요` : "켜면 QR 코드가 나와요";
+    $("link-sum").textContent = FAR ? "PC 와 이어져 있어요" : near ? "다른 기기와 이어졌어요" : "밖에서도 자비스를 써요";
+    $("link-text").textContent = FAR ? window.Remote ? "노트북이 켜져 있으면 어디서든 이어져요." : `${clock(l.until)} 까지 이어져요. 화면을 바꾸면 PC 도 따라가요.` : l.on ? `${clock(l.until)} 에 저절로 끊겨요` : "켜면 QR 코드가 나와요. 인터넷이 없어도 돼요.";
     $("link-url").textContent = l.on && !FAR ? l.url.split("#")[0] : "";
     $("link-go").textContent = FAR ? (voiceOn ? "대답 소리 끄기" : "대답을 소리로 듣기") : l.on ? "끊기" : "다른 기기로 넘기기";
     phoneWidget(state.widget);
@@ -519,30 +515,27 @@ const Lab = (() => {
       l.qr.forEach((row, y) => [...row].forEach((v, x) => v === "1" && ctx.fillRect(x + pad, y + pad, 1, 1)));
     }
   }
-  /* 휴대폰 위젯: 5분 동안 받기 → 숫자 비교 → 허용 */
+  /* 폰에서 연결을 누르면 숫자를 보여 주고, 같을 때만 허용 */
   function phoneWidget(w) {
-    const step = !w ? "none" : w.code ? "ask" : w.open ? "wait" : "off";
-    $("widget-card").dataset.step = step;
-    $("widget-state").textContent = w && w.error ? w.error : w && w.linked ? (w.seen ? `마지막 명령 ${ago(w.seen)}` : "연결됨") : "연결 안 됨";
-    $("widget-text").textContent = { none: "준비하는 중이에요", off: w && w.linked ? "충전 중에는 이 PC 가 잠들지 않아요. 폰의 홈 앱을 연결하려면 위젯에서 ‘홈 열기’를 누르고 시작하세요." : "위젯이나 폰의 홈 앱을 연 뒤 시작하세요.", wait: `위젯의 ‘연결’을 누르거나 폰의 홈 앱을 여세요. ${Math.ceil(w ? w.open / 60 : 0)}분 동안 기다려요.`,
-      ask: (w && w.kind === "app" ? "폰의 홈 앱" : "위젯") + "에 보이는 숫자와 똑같나요? 하나라도 다르면 ‘아니요’를 누르세요." }[step];
-    const app = w && w.app;
-    $("app-state").textContent = !app ? "" : app.error ? app.error : app.linked ? (app.seen ? `마지막 사용 ${ago(app.seen)}` : "연결됨") : "연결 안 됨";
-    $("app-off").hidden = !(app && app.linked);
-    if (w && w.address) $("app-link").textContent = w.address.split("#")[0];
-    $("widget-code").hidden = step !== "ask";
-    $("widget-code").textContent = w && w.code || "";
-    $("widget-go").hidden = step === "none" || step === "wait";
-    $("widget-go").textContent = { off: "위젯·앱 연결하기", ask: "똑같아요 · 허용" }[step] || "";
+    const ask = !!(w && w.code), app = w && w.app;
+    $("widget-card").hidden = !ask;
+    if (ask) {
+      $("widget-title").textContent = (w.kind === "app" ? "폰의 홈 앱" : "홈 화면 위젯") + "이 연결을 부탁했어요";
+      $("widget-text").textContent = "폰에 보이는 숫자와 똑같나요? 하나라도 다르면 ‘아니요’를 누르세요.";
+      $("widget-code").textContent = w.code;
+    }
+    $("widget-state").textContent = !w ? "준비하는 중" : w.error ? w.error : w.linked ? (w.seen ? `마지막 명령 ${ago(w.seen)}` : "연결됨") : "연결 안 됨";
+    $("app-state").textContent = !app ? "" : app.error ? app.error : app.linked ? (app.seen ? `마지막 사용 ${ago(app.seen)}` : "연결됨") : "연결 안 됨 · 위젯의 ‘홈 열기’로 시작해요";
     $("widget-off").hidden = !(w && w.linked);
-    $("widget-no").hidden = step !== "ask" && step !== "wait";
-    $("widget-no").textContent = step === "ask" ? "아니요" : "그만두기";
+    $("app-off").hidden = !(app && app.linked);
+    const r = data && data.status ? data.status.remote : { on: false };
+    $("phone").setAttribute("aria-checked", r.on);
+    $("phone-text").textContent = r.on ? "켜져 있어요. 폰 Claude 앱 → Code 탭 → ‘자비스 (집 PC)’ 를 열고 말하듯 시키세요. 할 일, 소식, 회의, 비교, 파일 찾기까지 할 수 있어요."
+      : "꺼져 있어요. 켜면 같은 계정의 폰 Claude 앱에서 이 PC 의 자비스에게 일을 시킬 수 있어요.";
   }
   const widgetDo = (op) => api("/api/widget", { op }).then(poll, (e) => say(e, "하지 못했어요"));
-  $("widget-go").addEventListener("click", () => {
-    const step = $("widget-card").dataset.step;
-    widgetDo({ off: "widgetOpen", ask: "widgetAllow" }[step]);
-  });
+  $("widget-go").addEventListener("click", () => widgetDo("widgetAllow"));
+  $("widget-no").addEventListener("click", () => widgetDo("widgetDeny"));
   $("widget-off").addEventListener("click", () => confirm("위젯 연결을 끊을까요? 다시 쓰려면 새로 연결해야 해요.") && widgetDo("widgetOff"));
   $("app-off").addEventListener("click", () => confirm("폰의 홈 앱 연결을 끊을까요? 인터넷 연결도 함께 닫혀요.") && widgetDo("appOff"));
   $("widget-no").addEventListener("click", () => widgetDo("widgetDeny"));

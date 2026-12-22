@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>자비스 홈</title>
 <link rel="icon" type="image/png" sizes="256x256" href="./icon.png">
-<link rel="stylesheet" href="./app.css?v=594a2f6b">
-<link rel="stylesheet" href="./lab.css?v=594a2f6b">
+<link rel="stylesheet" href="./app.css?v=0d1c57ee">
+<link rel="stylesheet" href="./lab.css?v=0d1c57ee">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://ntfy.sh https://*.trycloudflare.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -78,12 +78,9 @@
   <button data-go="today" aria-keyshortcuts="1"><svg class="ic"><use href="#i-today"/></svg><span>오늘</span></button>
   <button data-go="voice" aria-keyshortcuts="2"><svg class="ic"><use href="#i-core"/></svg><span>자비스</span></button>
   <button data-go="tasks" aria-keyshortcuts="3"><svg class="ic"><use href="#i-tasks"/></svg><span>할 일</span></button>
-  <button data-go="projects" aria-keyshortcuts="4"><svg class="ic"><use href="#i-apps"/></svg><span>프로젝트</span></button>
-  <button data-go="memory" aria-keyshortcuts="5"><svg class="ic"><use href="#i-memory"/></svg><span>기억</span></button>
-  <button data-go="log" aria-keyshortcuts="6"><svg class="ic"><use href="#i-log"/></svg><span>기록</span></button>
-  <button data-go="status" aria-keyshortcuts="7"><svg class="ic"><use href="#i-pulse"/></svg><span>상태</span></button>
-  <button data-go="control" aria-keyshortcuts="8"><svg class="ic"><use href="#i-control"/></svg><span>제어</span></button>
-  <button data-go="lab" aria-keyshortcuts="9"><svg class="ic"><use href="#i-lab"/></svg><span>기능</span></button>
+  <button data-go="log" aria-keyshortcuts="4"><svg class="ic"><use href="#i-log"/></svg><span>기록</span></button>
+  <button data-go="lab" aria-keyshortcuts="5"><svg class="ic"><use href="#i-lab"/></svg><span>기능</span></button>
+  <button data-go="control" aria-keyshortcuts="6"><svg class="ic"><use href="#i-control"/></svg><span>설정</span></button>
   <button data-action="close" class="bottom" aria-keyshortcuts="Escape"><svg class="ic"><use href="#i-close"/></svg><span>닫기</span></button>
 </nav>
 
@@ -122,7 +119,7 @@
       <ul class="lamps" id="v-engines"></ul>
       <h2>PC</h2>
       <div class="bars" id="v-bars"></div>
-      <button class="link" data-go="status">자세히</button>
+      <button class="link" data-go="status">PC 와 연결 상태</button>
     </aside>
     <div class="v-mid" id="v-mid">
       <div class="voice-top">
@@ -131,7 +128,6 @@
       </div>
       <form class="command glass" id="command">
         <button type="button" class="round" id="wake" data-action="wake" aria-pressed="true"><svg class="ic"><use id="wake-icon" href="#i-ear"/></svg></button>
-        <button type="button" class="round" id="mic-react" aria-pressed="false" aria-label="마이크 소리에 반응" title="파티클이 마이크 소리에 반응"><svg class="ic"><use href="#i-wave"/></svg></button>
         <input id="text" maxlength="500" autocomplete="off" aria-label="자비스에게 명령" placeholder="명령 입력">
         <button type="submit" class="round" aria-label="보내기" title="보내기"><svg class="ic"><use href="#i-send"/></svg></button>
         <button type="button" class="talk" data-action="voice"><svg class="ic"><use href="#i-mic"/></svg><span>말하기</span></button>
@@ -205,6 +201,7 @@
       <article class="glass card"><h2>자비스 엔진</h2><ul class="lamps big" id="s-engines"></ul></article>
       <article class="glass card"><div class="title"><h2>연결</h2><button class="link" id="kakao-renew">카카오 토큰 갱신</button></div><ul class="lamps big" id="s-links"></ul></article>
     </div>
+    <article class="glass card heal"><div class="title"><h2>자가 점검</h2><span class="fine" id="heal-sum"></span></div><ul class="lamps big" id="heal-rows"></ul><ol class="fine" id="heal-done"></ol></article>
   </section>
 
   <section id="log" aria-label="기록" hidden>
@@ -223,8 +220,7 @@
   </section>
 
   <section id="lab" aria-label="기능" hidden>
-    <header><div><p class="eyebrow">자비스가 할 수 있는 일</p><h1>기능</h1></div>
-      <button class="seek glass" data-find><svg class="ic"><use href="#i-search"/></svg><span>무엇을 하고 싶으세요?</span><kbd>Ctrl K</kbd></button></header>
+    <header><div><p class="eyebrow">자비스가 할 수 있는 일</p><h1>기능</h1></div></header>
     <div class="hub" id="hub"></div>
   </section>
 
@@ -275,41 +271,27 @@
     </div>
   </section>
 
-  <section id="link" aria-label="화면 이어받기" hidden>
-    <header><div><p class="eyebrow" id="link-sum"></p><h1>화면 이어받기</h1></div></header>
-    <div class="link-grid">
-      <article class="glass card qr"><canvas id="qr" width="10" height="10" role="img" aria-label="다른 기기로 찍을 QR 코드" hidden></canvas><p id="link-text"></p><p class="phone-link" id="link-url"></p>
-        <button class="talk" id="link-go"></button></article>
-      <article class="glass card"><h2>어떻게 되나요</h2><ol class="steps">
-        <li>태블릿이나 휴대폰을 이 PC 와 <b>같은 와이파이</b>에 연결하고 QR 을 찍어요.</li>
-        <li>보던 화면이 그대로 열리고, 한쪽에서 화면을 바꾸면 다른 쪽도 따라가요.</li>
-        <li>자비스와 글로 이어서 대화해요. 말로 하려면 기기 키보드의 마이크를 쓰고, 대답은 기기에서 소리로 들을 수 있어요.</li>
-        <li>3시간 뒤 저절로 끊기고, 여기서 언제든 끊을 수 있어요.</li></ol>
-        <p class="fine">처음 켤 때 윈도우 방화벽 창이 뜨면 ‘허용’을 눌러야 기기에서 열려요. QR 을 찍은 사람은 자비스에게 명령할 수 있으니 집 와이파이에서만 쓰고 보여 주지 마세요.</p></article>
-      <article class="glass card widget pc-only" id="widget-card"><h2>휴대폰 위젯과 홈 앱</h2>
-        <p id="widget-text"></p><strong class="widget-code" id="widget-code" hidden></strong>
-        <div class="row2"><button class="talk" id="widget-go"></button><button class="chip danger" id="widget-no" hidden>아니요</button></div>
-        <div class="opt"><div><b>홈 화면 위젯</b><small id="widget-state"></small></div><button class="chip danger" id="widget-off" hidden>끊기</button></div>
-        <div class="opt"><div><b>폰의 홈 앱</b><small id="app-state"></small></div><button class="chip danger" id="app-off" hidden>끊기</button></div>
-        <p class="fine">와이파이가 달라도 돼요. 위젯은 암호화해 ntfy.sh 를, 홈 앱은 Cloudflare 터널을 거쳐요. 터널은 홈 앱을 허용한 동안만 열리고, 허용한 폰은 이 PC 에 일을 시킬 수 있어요. 폰을 잃어버리면 여기서 끊으세요. 홈 앱 주소: <span id="app-link"></span></p></article>
-    </div>
+  <section id="link" aria-label="폰 연결" hidden>
+    <header><div><p class="eyebrow" id="link-sum"></p><h1>폰 연결</h1></div></header>
+    <article class="glass card widget pc-only"><div class="title"><h2>Claude 앱으로 (가장 쉬움)</h2><button class="switch" id="phone" role="switch" aria-checked="false" aria-label="Claude 앱 연결"></button></div>
+      <p class="phone-text" id="phone-text"></p></article>
+    <article class="glass card widget pc-only" id="widget-card" hidden><h2 id="widget-title"></h2><p id="widget-text"></p><strong class="widget-code" id="widget-code"></strong>
+      <div class="row2"><button class="talk" id="widget-go">똑같아요 · 허용</button><button class="chip danger" id="widget-no">아니요</button></div></article>
+    <article class="glass card widget pc-only"><h2>위젯과 홈 앱</h2>
+      <div class="opt"><div><b>홈 화면 위젯</b><small id="widget-state"></small></div><button class="chip danger" id="widget-off" hidden>끊기</button></div>
+      <div class="opt"><div><b>폰의 홈 앱</b><small id="app-state"></small></div><button class="chip danger" id="app-off" hidden>끊기</button></div>
+      <p class="fine">폰에서 ‘연결’을 누르면 이 화면에 숫자가 저절로 떠요. 허용한 폰은 이 PC 에 일을 시킬 수 있으니, 잃어버리면 여기서 끊으세요. 내용은 암호화해 ntfy.sh 와 Cloudflare 를 거쳐요.</p></article>
+    <article class="glass card widget"><div class="title"><h2>같은 와이파이의 태블릿으로</h2><button class="chip" id="link-go"></button></div>
+      <canvas id="qr" width="10" height="10" role="img" aria-label="다른 기기로 찍을 QR 코드" hidden></canvas><p id="link-text"></p><p class="phone-link" id="link-url"></p>
+      <p class="fine pc-only">QR 을 찍으면 보던 화면이 이어지고 3시간 뒤 끊겨요. 처음 켤 때 방화벽 창이 뜨면 ‘허용’을 눌러 주세요. 집 와이파이에서만 쓰세요.</p></article>
   </section>
 
-  <section id="control" aria-label="제어" hidden>
-    <header><div><p class="eyebrow">누르면 바로 실행돼요</p><h1>제어</h1></div></header>
-    <div class="tiles">
-      <button class="glass tile" data-action="camera" id="t-motion"><svg class="ic"><use href="#i-hand"/></svg><b>모션 인식</b><em></em></button>
-      <button class="glass tile" data-action="hud" id="t-hud"><svg class="ic"><use href="#i-hud"/></svg><b>HUD 표시</b><em></em></button>
-      <button class="glass tile" data-action="chat"><svg class="ic"><use href="#i-chat"/></svg><b>Claude 열기</b><em>홈을 닫고 열기</em></button>
-      <button class="glass tile" data-action="capture"><svg class="ic"><use href="#i-capture"/></svg><b>화면 캡처</b><em>홈을 닫고 저장</em></button>
-      <button class="glass tile" data-action="effect"><svg class="ic"><use href="#i-spark"/></svg><b>작업 이펙트</b><em>홈을 닫고 재생</em></button>
-      <button class="glass tile" data-action="enroll" id="t-face"><svg class="ic"><use href="#i-face"/></svg><b>얼굴 등록</b><em></em></button>
-    </div>
+  <section id="control" aria-label="설정" hidden>
+    <header><div><p class="eyebrow">켜고 끄는 것은 모두 여기에 있어요</p><h1>설정</h1></div>
+      <div class="actions"><button class="pill glass" data-go="link"><svg class="ic"><use href="#i-phone"/></svg><span>폰 연결</span></button><button class="pill glass" data-go="status"><svg class="ic"><use href="#i-pulse"/></svg><span>PC 와 연결 상태</span></button></div></header>
     <div class="pair">
-      <article class="glass card"><div class="title"><h2>먼저 챙기기</h2><button class="link" data-action="briefNow">지금 브리핑</button></div>
-        <div id="pro-list"></div></article>
-      <article class="glass card"><div class="title"><h2>휴대폰에서 쓰기</h2><button class="switch" id="phone" role="switch" aria-checked="false" aria-label="휴대폰 연결"></button></div>
-        <p class="phone-text" id="phone-text"></p><p class="phone-link" id="phone-link" hidden></p></article>
+      <article class="glass card"><h2>켜고 끄기</h2><div id="set-list"></div></article>
+      <article class="glass card"><div class="title"><h2>먼저 챙기기</h2><button class="link" data-action="briefNow">지금 브리핑</button></div><div id="pro-list"></div></article>
     </div>
   </section>
   <button class="glass job-pill" id="job-pill" data-go="voice" hidden></button>
@@ -349,12 +331,12 @@
     </div>
   </form>
 </dialog>
-<script src="./crypto.js?v=594a2f6b"></script>
-<script src="./phone.js?v=594a2f6b"></script>
-<script src="./lib.js?v=594a2f6b"></script>
-<script src="./core.js?v=594a2f6b"></script>
-<script src="./todo.js?v=594a2f6b"></script>
-<script src="./app.js?v=594a2f6b"></script>
-<script src="./lab.js?v=594a2f6b"></script>
+<script src="./crypto.js?v=0d1c57ee"></script>
+<script src="./phone.js?v=0d1c57ee"></script>
+<script src="./lib.js?v=0d1c57ee"></script>
+<script src="./core.js?v=0d1c57ee"></script>
+<script src="./todo.js?v=0d1c57ee"></script>
+<script src="./app.js?v=0d1c57ee"></script>
+<script src="./lab.js?v=0d1c57ee"></script>
 </body>
 </html>

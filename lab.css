@@ -208,15 +208,14 @@ body.on-voice .glass, body.war-room .glass { backdrop-filter: none; background: 
   .seat { flex: 1; min-width: 150px; }
 }
 @media (max-width: 720px) {
-  .rail [data-go="projects"], .rail [data-go="memory"], .rail [data-go="log"], .rail [data-go="status"], .rail [data-go="control"] { display: none; }
+
   .ask { border-radius: 24px; flex-wrap: wrap; padding: 10px 14px; }
   .ask input { flex-basis: 100%; }
   .seek kbd { display: none; }
   .debate li { max-width: 100%; }
   body.war-room main { bottom: 0; }
 }
-body.lan:not(.away) .rail [data-go="projects"], body.lan:not(.away) .rail [data-go="memory"], body.lan:not(.away) .rail [data-go="control"], body.lan .rail [data-action="close"], body.lan .pc-only { display: none; }
-body.away .tiles [data-action="chat"], body.away .tiles [data-action="capture"], body.away .tiles [data-action="effect"], body.away .tiles [data-action="enroll"], body.away #control .pair > :last-child { display: none; }
+body.lan:not(.away) .rail [data-go="control"], body.lan .rail [data-action="close"], body.lan .pc-only { display: none; }
 body.away main { padding-top: env(safe-area-inset-top); }
 .gate { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; padding: 20px; background: var(--bg); }
 .gate .card { width: min(420px, 100%); display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; line-height: 1.7; padding: 32px 24px; }
@@ -235,3 +234,11 @@ body.away main { padding-top: env(safe-area-inset-top); }
   #war-top button { padding: 10px 18px; font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .debate li, .wait::before { animation: none; } }
+
+/* 설정·상태 */
+.heal { flex: none; }
+.heal .lamps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); }
+#heal-done:not(:empty) { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+#link > .card { flex: none; max-width: 900px; }
+#widget-card { border-color: var(--accent); }
+#qr { width: 220px; height: 220px; image-rendering: pixelated; border-radius: 16px; background: #fff; }
