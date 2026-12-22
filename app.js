@@ -383,7 +383,7 @@ function option(name, desc, on, run, label) {
 }
 
 const PRO = [["brief", "아침 브리핑", "하루 처음 켰을 때 날씨·할 일·못 끝낸 작업"], ["rest", "휴식 권유", "한 시간 넘게 쉬지 않으면 (카메라가 켜져 있으면 50분 눈 휴식)"],
-  ["deadline", "마감 알림", "마감 1시간 전, 저녁 6시에 남은 일을 휴대폰으로도"], ["routine", "습관 제안", "이 시간에 자주 쓰던 프로그램을 물어봄"],
+  ["deadline", "마감 알림", "마감 1시간 전, 저녁 6시에 남은 일을 휴대폰으로도"], ["routine", "습관 제안", "이 시간에 자주 쓰던 프로그램을 물어봄"], ["battery", "배터리 경고", "배터리가 20%, 10% 남으면 화면에 12초 동안 알림"],
   ["away", "자리 비움 소식", "잠긴 동안 Claude 작업이 끝나거나 답을 기다리면 휴대폰(ntfy)으로"]];
 $("phone").addEventListener("click", async () => {
   const on = $("phone").getAttribute("aria-checked") !== "true";
