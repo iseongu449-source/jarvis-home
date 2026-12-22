@@ -633,6 +633,7 @@ document.addEventListener("click", (e) => {
     return Remote.listen((text) => { Lab.hear(); api("/api/command", { text }).then(() => { toast(`보냈어요 · ${text}`); soon(); }, () => toast("보내지 못했어요")); }, toast);
   }
   if (["voice", "briefNow"].includes(b.dataset.action) && data && !data.voice) return toast("음성 자비스가 꺼져 있어요");
+  if (b.dataset.action === "close") b.blur();          // 다시 열었을 때 스페이스·엔터로 또 닫히지 않게
   act(b.dataset.action);
 });
 
