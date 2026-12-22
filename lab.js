@@ -73,7 +73,7 @@ const Lab = (() => {
 
   async function poll() {
     clearTimeout(timer);
-    if (!SCREENS.includes(screen) || document.hidden) return;
+    if (!SCREENS.includes(screen) || document.hidden || (window.Remote && !Remote.base)) return;
     try { state = await api("/api/lab"); render(); } catch (e) { /* 연결 끊김은 app.js 가 알림 */ }
     const busy = state && (state.radar.busy || (screen === "link" && state.widget && state.widget.open) || Object.values(state.jobs).some((v) => v.some((j) => j.state === "run")));
     timer = setTimeout(poll, busy ? 900 : 5000);

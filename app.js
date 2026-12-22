@@ -580,7 +580,7 @@ async function poll() {
   pollTimer = setTimeout(poll, !got ? 1500 : window.Remote ? (document.hidden ? 60000 : Date.now() < hurry || last !== "idle" ? 1200 : 3000) : document.hidden ? 4000 : Date.now() < hurry || screen === "voice" || last !== "idle" ? 250 : 1000);
 }
 
-document.addEventListener("visibilitychange", () => document.hidden || poll());
+document.addEventListener("visibilitychange", () => document.hidden || !boot || poll());      // boot: 처음 연결된 뒤부터
 /* 방금 바꾼 것이 곧바로 보이게 잠깐 자주 받아 옴 */
 function soon() {
   hurry = Date.now() + 3000;
