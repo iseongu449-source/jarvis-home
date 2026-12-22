@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>자비스 홈</title>
 <link rel="icon" type="image/png" sizes="256x256" href="./icon.png">
-<link rel="stylesheet" href="./app.css?v=dfa6dfc1">
-<link rel="stylesheet" href="./lab.css?v=dfa6dfc1">
+<link rel="stylesheet" href="./app.css?v=2ed55893">
+<link rel="stylesheet" href="./lab.css?v=2ed55893">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://ntfy.sh https://*.trycloudflare.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -129,6 +129,7 @@
       <form class="command glass" id="command">
         <button type="button" class="round" id="wake" data-action="wake" aria-pressed="true"><svg class="ic"><use id="wake-icon" href="#i-ear"/></svg></button>
         <input id="text" maxlength="500" autocomplete="off" aria-label="자비스에게 명령" placeholder="명령 입력">
+        <select id="model" aria-label="답할 Claude 모델"><option value="">자동</option><option value="haiku">Haiku · 빠름</option><option value="sonnet">Sonnet · 균형</option><option value="opus">Opus · 똑똑함</option></select>
         <button type="submit" class="round" aria-label="보내기" title="보내기"><svg class="ic"><use href="#i-send"/></svg></button>
         <button type="button" class="talk" data-action="voice"><svg class="ic"><use href="#i-mic"/></svg><span>말하기</span></button>
       </form>
@@ -331,12 +332,12 @@
     </div>
   </form>
 </dialog>
-<script src="./crypto.js?v=dfa6dfc1"></script>
-<script src="./phone.js?v=dfa6dfc1"></script>
-<script src="./lib.js?v=dfa6dfc1"></script>
-<script src="./core.js?v=dfa6dfc1"></script>
-<script src="./todo.js?v=dfa6dfc1"></script>
-<script src="./app.js?v=dfa6dfc1"></script>
-<script src="./lab.js?v=dfa6dfc1"></script>
+<script src="./crypto.js?v=2ed55893"></script>
+<script src="./phone.js?v=2ed55893"></script>
+<script src="./lib.js?v=2ed55893"></script>
+<script src="./core.js?v=2ed55893"></script>
+<script src="./todo.js?v=2ed55893"></script>
+<script src="./app.js?v=2ed55893"></script>
+<script src="./lab.js?v=2ed55893"></script>
 </body>
 </html>

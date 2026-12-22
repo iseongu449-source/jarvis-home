@@ -340,7 +340,7 @@ function renderJob(job) {
   $("job-pill").textContent = `자비스 작업 ${pct} · ${job.current || job.action || job.title}`;
   if (!changed("job", job)) return;
   $("job").dataset.state = job.state;
-  $("job-title").textContent = job.title;
+  $("job-title").textContent = job.title + (job.model ? ` · ${job.model}` : "");
   $("job-pct").textContent = pct;
   $("job-bar").setAttribute("aria-valuenow", job.pct);
   $("job-bar").firstElementChild.style.width = job.pct + "%";
@@ -630,7 +630,7 @@ document.addEventListener("click", (e) => {
   if (b.dataset.go) return go(b.dataset.go);
   if (window.Remote && b.dataset.action === "voice") {                     // 폰에서는 폰의 마이크로
     toast("말씀하세요");
-    return Remote.listen((text) => { Lab.hear(); api("/api/command", { text }).then(() => { toast(`보냈어요 · ${text}`); soon(); }, () => toast("보내지 못했어요")); }, toast);
+    return Remote.listen((text) => { Lab.hear(); api("/api/command", command(text)).then(() => { toast(`보냈어요 · ${text}`); soon(); }, () => toast("보내지 못했어요")); }, toast);
   }
   if (["voice", "briefNow"].includes(b.dataset.action) && data && !data.voice) return toast("음성 자비스가 꺼져 있어요");
   if (b.dataset.action === "close") b.blur();          // 다시 열었을 때 스페이스·엔터로 또 닫히지 않게
@@ -638,13 +638,18 @@ document.addEventListener("click", (e) => {
 });
 
 
+/* 고른 모델을 기억해 명령과 함께 보냄. 자동이면 간단한 말은 빠른 모델이, 일은 Sonnet 이 함 */
+const command = (text) => ({ text, model: $("model").value });
+$("model").value = localStorage.getItem("model") || "";
+$("model").addEventListener("change", () => localStorage.setItem("model", $("model").value));
+
 $("command").addEventListener("submit", async (e) => {
   e.preventDefault();
   const text = $("text").value.trim();
   if (!text) return;
   if (data && !data.voice) return toast("음성 자비스가 꺼져 있어 보내지 않았어요");
   try {
-    await api("/api/command", { text });
+    await api("/api/command", command(text));
     $("text").value = "";
     toast("보냈어요");
   } catch (err) {
@@ -668,6 +673,11 @@ document.body.classList.toggle("away", !!window.Remote);
 if (window.Remote) $("lost").textContent = "노트북과 연결이 끊겼어요. 노트북이 켜져 있으면 저절로 다시 이어져요.";
 else if (Lab.FAR) $("lost").textContent = "PC 와 연결이 끊겼어요. PC 홈의 ‘화면 이어받기’에서 QR 을 다시 찍어 주세요.";
 go("today");
+window.JarvisOpen = (to) => {        // 안드로이드 앱의 위젯 버튼에서 바로 갈 곳
+  if (to === "ask") { go("voice"); setTimeout(() => $("text").focus(), 80); }
+  else if (NAMES.includes(to)) go(to);
+};
+if (window.JarvisApp) JarvisOpen(JarvisApp.want());
 audioTick();
 poll();
 setInterval(render, 5000);

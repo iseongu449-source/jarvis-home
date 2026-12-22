@@ -12,6 +12,8 @@ window.Remote = (() => {
   }
   if (location.hash) history.replaceState(null, "", location.pathname);
   const pc = get("pc");
+  const App = window.JarvisApp;                          // 자비스 안드로이드 앱 안에서 열렸을 때만 있음
+  const share = () => { if (App && remote.key) App.link(JSON.stringify({ room: pc.room, key: remote.key })); };      // 홈 화면 위젯도 같은 열쇠로 읽게
   const remote = { base: "", key: get("key") || "", start, find, listen };
   let begin = null, finding = null;
 
@@ -40,7 +42,7 @@ window.Remote = (() => {
   async function address(key) {
     const r = await fetch(`${MAIL}${pc.room}-home/json?poll=1&since=latest`, { signal: AbortSignal.timeout(10000) });
     const line = (await r.text()).trim().split("\n").pop();
-    const got = line && Box.unseal(Box.unhex(key), "home", String(JSON.parse(line).message));
+    const got = line && String(JSON.parse(line).message).split(".").map((part) => Box.unseal(Box.unhex(key), "home", part)).find(Boolean);      // 이은 기기마다 한 조각씩
     return got && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(got.url) ? got.url : "";
   }
 
@@ -74,6 +76,7 @@ window.Remote = (() => {
       clearInterval(ask.timer);
       remote.key = me.key; remote.base = url;
       set("key", me.key);
+      share();
       $("gate").hidden = true;
       begin();
     }, 4000);
@@ -83,12 +86,15 @@ window.Remote = (() => {
     begin = run;
     if (!pc) return show("자비스 홈", "폰 위젯의 큰 글씨나 ‘홈 열기’를 눌러 한 번 열어 주세요.");
     if (!remote.key) return ask();
-    show("자비스 홈", "노트북을 찾는 중이에요…");
+    share();
+    if ($("gate").hidden) show("자비스 홈", "노트북을 찾는 중이에요…");
+    clearTimeout(start.again);
     if (!await find()) {
-      show("노트북을 찾지 못했어요", "노트북이 꺼져 있거나 연결을 끊었을 수 있어요. 방금 켰다면 1분쯤 걸려요.", "", "다시 찾기", () => start(run));
+      show("노트북을 찾는 중이에요", "노트북이 켜지면 저절로 이어져요. 방금 켰다면 1분쯤 걸려요.", "", "지금 찾기", () => start(run));
+      start.again = setTimeout(() => start(run), 12000);
       const again = document.createElement("button");
       again.className = "link"; again.textContent = "새로 연결하기";
-      again.onclick = () => { localStorage.removeItem("jarvis-key"); remote.key = ""; ask(); };
+      again.onclick = () => { clearTimeout(start.again); localStorage.removeItem("jarvis-key"); remote.key = ""; ask(); };
       $("gate-text").append(document.createElement("br"), again);
       return;
     }
@@ -98,6 +104,10 @@ window.Remote = (() => {
 
   /* 말하기: PC 가 아니라 이 폰의 마이크로 듣고 글로 보냄 */
   function listen(done, fail) {
+    if (App) {
+      window.JarvisHeard = (text) => (text ? done(text) : fail("말씀이 들리지 않았어요"));
+      return App.listen();
+    }
     const Ear = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Ear) return fail("이 브라우저는 말하기를 지원하지 않아요. 키보드의 마이크를 써 주세요");
     const ear = new Ear();
@@ -108,7 +118,7 @@ window.Remote = (() => {
   }
 
   /* 앱처럼: 설치했으면 주소창이 없음. 아직이면 설치를 권하고, 화면을 처음 누를 때 전체 화면으로 (브라우저가 누른 뒤에만 허락함) */
-  const installed = () => matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
+  const installed = () => !!App || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
   if (!installed()) {
     document.addEventListener("click", () => {
       if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});

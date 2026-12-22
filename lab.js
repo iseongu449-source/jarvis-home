@@ -148,7 +148,7 @@ const Lab = (() => {
       send("council", "가상 회의실에서 토론하기", "council");
       send("compare", "웹에서 조사해 비교하기", "compare");
       send("recall", "지난 기록에서 되짚기", "log");
-      rows.push({ icon: "core", name: `“${t.length > 34 ? t.slice(0, 34) + "…" : t}”`, desc: "자비스에게 시키기", own: true, run: () => { go("voice"); api("/api/command", { text: t }).then(() => toast("보냈어요"), () => toast("보내지 못했어요")); } });
+      rows.push({ icon: "core", name: `“${t.length > 34 ? t.slice(0, 34) + "…" : t}”`, desc: "자비스에게 시키기", own: true, run: () => { go("voice"); api("/api/command", { text: t, model: $("model").value }).then(() => toast("보냈어요"), () => toast("보내지 못했어요")); } });
     }
     at = 0;
     paint();
@@ -525,7 +525,7 @@ const Lab = (() => {
       $("widget-code").textContent = w.code;
     }
     $("widget-state").textContent = !w ? "준비하는 중" : w.error ? w.error : w.linked ? (w.seen ? `마지막 명령 ${ago(w.seen)}` : "연결됨") : "연결 안 됨";
-    $("app-state").textContent = !app ? "" : app.error ? app.error : app.linked ? (app.seen ? `마지막 사용 ${ago(app.seen)}` : "연결됨") : "연결 안 됨 · 위젯의 ‘홈 열기’로 시작해요";
+    $("app-state").textContent = !app ? "" : app.error ? app.error : app.linked ? (app.seen ? `마지막 사용 ${ago(app.seen)}` : "연결됨") : "연결 안 됨 · 폰에서 자비스 앱을 열면 시작해요";
     $("widget-off").hidden = !(w && w.linked);
     $("app-off").hidden = !(app && app.linked);
     const r = data && data.status ? data.status.remote : { on: false };

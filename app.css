@@ -106,6 +106,13 @@ h2 { font-size: 17px; font-weight: 600; }
 .hint { color: var(--dim); font-size: 13px; margin-top: 4px; min-height: 20px; }
 .command { width: min(620px, 100%); border-radius: 999px; display: flex; align-items: center; gap: 8px; padding: 8px; flex: none; }
 .command input { flex: 1; min-width: 0; padding: 10px 8px; font-size: 16px; outline: 0; user-select: text; }
+.command select { flex: none; max-width: 118px; background: rgba(255,255,255,.07); color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: 8px 10px; font: inherit; font-size: 13px; color-scheme: dark; }
+.command select option { background: #17151a; }
+@media (max-width: 720px) {        /* 폰: 입력칸을 윗줄에 넓게, 버튼과 모델은 아랫줄 */
+  .command { flex-wrap: wrap; border-radius: 28px; padding: 10px; }
+  .command input { flex: 1 0 100%; order: -1; padding: 12px 12px 10px; }
+  .command select { flex: 1; max-width: none; min-height: 44px; }
+}
 .command:focus-within { border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
 .round { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; flex: none; }
 .round:hover { background: rgba(255, 255, 255, .09); }
