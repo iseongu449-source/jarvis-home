@@ -2,7 +2,7 @@
 
 const $ = (id) => document.getElementById(id);
 const NAMES = ["today", "voice", "tasks", "log", "lab", "control",      // 앞의 여섯은 왼쪽 막대와 숫자 키 1~6
-  "projects", "memory", "status", "radar", "council", "compare", "war", "link"];
+  "projects", "memory", "status", "radar", "council", "compare", "war", "link", "study", "plan", "write", "auto", "files", "report"];
 const LABEL = { idle: "대기 중", listen: "듣는 중", think: "생각 중", speak: "말하는 중" };
 
 /* 열쇠는 주소 # 뒤로 받아 이 창에만 보관 */
@@ -115,6 +115,7 @@ function go(name, auto) {
   setTimeout(() => Report.look(name), 1200);
   if (!auto && data && data.view && data.view.linked) api("/api/view", { screen: name, by: ME }).then((r) => { viewed = r.n; }, () => {});
   Lab.poll();
+  Desk.poll();
   if (name === "voice" || name === "war") {
     core && core.start();
     name === "voice" ? autoMic() : stopMic();
