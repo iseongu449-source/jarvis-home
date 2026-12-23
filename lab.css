@@ -185,10 +185,39 @@ body.war-room .light i:nth-child(2), body.war-room .light i:nth-child(3) { --glo
 .war-live .eyebrow { font-size: 20px; color: var(--core); }
 #war-time { font-size: clamp(64px, 15vw, 210px); font-weight: 200; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; color: var(--core); text-shadow: 0 0 60px color-mix(in srgb, var(--gold) 65%, transparent); }
 #war-time.near { color: #ff8a6b; }
-#war-rest { color: var(--dim); font-size: 15px; min-height: 1.5em; }
+#war-rest { font-size: 16px; min-height: 1.5em; }
+.war-beat { display: flex; align-items: center; gap: 16px; text-align: left; }
+.war-beat svg { width: 58px; height: 58px; flex: none; transform: rotate(-90deg); }
+.war-beat circle { fill: none; stroke: rgba(255,255,255,.1); stroke-width: 6; stroke-linecap: round; }
+.war-beat .go { stroke: var(--beat); stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset .5s linear; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--beat) 60%, transparent)); }
+#war { --beat: #ffb13d; }
+body.war-break #war { --beat: #4fd1b5; }                 /* 쉬는 시간: 멀리서도 보이게 화면 전체가 청록으로 */
+body.war-break { --bg: #03100e; }
+body.war-break .light i:nth-child(2), body.war-break .light i:nth-child(3) { --glow: color-mix(in srgb, #1fa98a 26%, transparent) !important; }
+body.war-break #war-time, body.war-break #war-rest { color: #8fe9d5; }
+#war-memo { width: min(620px, 100%); }
+.war-memos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 620px; font-size: 14px; }
+.war-memos:empty { display: none; }
+.war-memos li { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.war-memos li > span { min-width: 0; }
+.war-memos .chip { flex: none; }
+.war-last { width: min(560px, 100%); display: flex; flex-direction: column; gap: 14px; flex: none; margin: 0 auto auto; }
+.war-last ul { display: flex; flex-direction: column; gap: 8px; max-width: none; }
+.war-last ul:empty { display: none; }
+.war-last li { display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.war-last li > span:first-child { flex: 1; min-width: 0; }
+.war-last .done > span:first-child { color: var(--dim); }
+.war-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; }
+.war-nums strong { display: block; font-size: 22px; font-weight: 400; font-variant-numeric: tabular-nums; }
+#war-beat [aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 24%, transparent); color: var(--text); }
 #war-top { width: min(620px, 100%); display: flex; flex-direction: column; gap: 10px; }
-#war-top button { width: 100%; display: flex; align-items: center; gap: 16px; padding: 15px 20px; border-radius: 20px; font-size: 19px; text-align: left; overflow-wrap: anywhere; }
+#war-top li { display: flex; gap: 8px; }
+#war-top button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; padding: 15px 20px; border-radius: 20px; font-size: 19px; text-align: left; overflow-wrap: anywhere; }
 #war-top span:last-child { min-width: 0; }
+#war-top .pick { flex: 0 0 104px; flex-direction: column; justify-content: center; align-items: center; gap: 2px; padding: 8px; font-size: 14px; }
+#war-top .pick .time:empty { display: none; }
+#war-top .pick:disabled { opacity: .5; }
+#war-top .now button { border-color: var(--beat); box-shadow: 0 0 22px color-mix(in srgb, var(--beat) 28%, transparent); }
 #war-top [aria-checked="true"] { opacity: .5; text-decoration: line-through; }
 #war-top [aria-checked="true"] .check { background: var(--accent); color: #17120a; }
 .war-live .row2 { justify-content: center; }
@@ -219,6 +248,7 @@ body.on-voice .glass, body.war-room .glass { backdrop-filter: none; background: 
   .seek kbd { display: none; }
   .debate li { max-width: 100%; }
   body.war-room main { bottom: 0; }
+  #war-memo { flex-wrap: nowrap; } #war-memo input { flex-basis: 0; min-width: 0; }
 }
 body.lan:not(.away) .rail [data-go="control"], body.lan .rail [data-action="close"], body.lan .pc-only { display: none; }
 body.away main { padding-top: env(safe-area-inset-top); }
@@ -237,6 +267,7 @@ body.away main { padding-top: env(safe-area-inset-top); }
   .war-live { gap: 10px; }
   #war-time { font-size: clamp(64px, 12vw, 130px); }
   #war-top button { padding: 10px 18px; font-size: 16px; }
+  #war-top .pick { padding: 6px; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .debate li, .wait::before { animation: none; } }
 

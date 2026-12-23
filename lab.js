@@ -469,33 +469,89 @@ const Lab = (() => {
   /* ---------- 워룸 ---------- */
   let warTimer = 0, wasWar = null;
   const localTime = (d) => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  /* 화면 꺼짐 막기: PC 는 자비스가 막고, 폰·태블릿은 워룸을 보고 있는 동안 브라우저가 막음 (https 에서만 됨) */
+  let lock = null, stay = false;
+  async function keep(on) {
+    stay = on;
+    if (!on) { if (lock && lock.release) lock.release().catch(() => 0); lock = null; return; }
+    if (lock || !navigator.wakeLock || document.hidden) return;
+    lock = {};
+    try {
+      const got = lock = await navigator.wakeLock.request("screen");
+      got.addEventListener("release", () => { if (lock === got) lock = null; });
+      if (!stay) keep(false);
+    } catch { lock = null; }
+  }
+  const span = (s) => { const m = Math.floor(s / 60), h = Math.floor(m / 60); return h ? `${h}시간 ${m % 60}분` : `${m}분`; };
+  /* jarvis_lab.focused 와 같은 셈: 쉬는 시간과 마감 뒤를 뺀 집중 시간(초) */
+  function focused(w, a, b) {
+    const work = w.work * 60, cycle = (w.work + w.rest) * 60;
+    const upto = (t) => { const s = Math.max(0, Math.min(t, w.until || t) - w.since); return Math.floor(s / cycle) * work + Math.min(s % cycle, work); };
+    return Math.max(0, upto(b) - upto(a));
+  }
+  /* 지난 워룸의 결과. 메모는 할 일로 옮기거나 지움 */
+  function result(w) {
+    const last = w.last;
+    $("war-last").hidden = w.on || !last;
+    if (w.on || !last || !changed("war-last", [last, w.today, w.week])) return;
+    const done = last.top.filter((t) => t.done).length, list = el("ul"), memos = el("ul", "war-memos");
+    const nums = el("div", "war-nums");
+    for (const [name, value] of [["집중한 시간", span(last.focus)], ["끝낸 일", `${done} / ${last.top.length}`], ["오늘 모두", span(w.today)], ["최근 7일", span(w.week)]]) { const d = el("div"); d.append(el("strong", "", value), el("span", "fine", name)); nums.append(d); }
+    list.append(...last.top.map((t) => { const li = el("li", t.done ? "done" : ""); li.append(el("span", "", `${t.done ? "✓" : "·"} ${t.text}`), el("span", "fine", t.sec >= 60 ? span(t.sec) : "")); return li; }));
+    memos.append(...last.memo.map((text, i) => {
+      const li = el("li"), away = () => post({ op: "warMemoDel", i }).then(soon, (e) => say(e, "지우지 못했어요"));
+      li.append(el("span", "", text), button("chip", "할 일로", async (e) => { e.currentTarget.disabled = true; if (await Todo.send({ op: "add", text }, "할 일에 넣었어요")) away(); else soon(); }), button("chip", "지우기", away));
+      return li;
+    }));
+    $("war-last").replaceChildren(el("p", "fine", "지난 워룸"), el("h2", "", last.title), nums, list, memos);
+  }
+  let beat = "50";
+  document.querySelectorAll("#war-beat button").forEach((b) => b.addEventListener("click", () => {
+    beat = b.dataset.beat;
+    document.querySelectorAll("#war-beat button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  }));
   function war(w) {
     const before = wasWar;
     wasWar = w.on;                                        // go 가 다시 여기로 들어오므로 먼저 적어 둠
-    if (before !== null && w.on !== before) return go(w.on ? "war" : "today", true);     // 음성이나 다른 기기에서 켜고 끔
+    if (before === false && w.on && screen !== "war") return go("war", true);            // 음성이나 다른 기기에서 켬
+    if (before && !w.on) $("war-form").elements.until.value = "";                        // 다음 워룸의 시각은 새로 채움
     if (before === null && w.on && screen === "today") return go("war", true);           // 켜 둔 채 홈을 다시 엶
     const live = screen === "war" && w.on;
     document.body.classList.toggle("war-room", live);
+    if (!live) document.body.classList.remove("war-break");
+    keep(live && w.awake);
     clearInterval(warTimer);
     if (screen !== "war") return;
+    result(w);
+    if (before && !w.on) $("war-last").scrollIntoView({ block: "end" });                 // 방금 끝냈으면 결과부터 보임
     $("war-form").hidden = w.on;
     $("war-live").hidden = !w.on;
     if (!w.on) { if (!$("war-form").elements.until.value) prefill(); return; }
     $("war-title").textContent = w.title;
     $("war-quiet").setAttribute("aria-checked", w.quiet);
-    if (changed("war-top", w.top)) $("war-top").replaceChildren(...w.top.map((t, i) => {
-      const li = el("li"), b = button("glass", undefined, () => post({ op: "warDone", i }).then(soon, (e) => say(e, "바꾸지 못했어요")));
+    $("war-awake").setAttribute("aria-checked", w.awake);
+    if (changed("war-memos", w.memo)) $("war-memos").replaceChildren(...w.memo.map((text, i) => { const li = el("li"), b = button("chip", "×", () => post({ op: "warMemoDel", i }).then(soon)); b.setAttribute("aria-label", "메모 지우기: " + text); li.append(el("span", "", text), b); return li; }));
+    if (changed("war-top", [w.top, w.now])) $("war-top").replaceChildren(...w.top.map((t, i) => {
+      const li = el("li", i === w.now ? "now" : ""), pick = button("glass pick", undefined, () => post({ op: "warPick", i }).then(soon, (e) => say(e, "바꾸지 못했어요"))), b = button("glass", undefined, () => post({ op: "warDone", i }).then(soon, (e) => say(e, "바꾸지 못했어요")));
       b.setAttribute("role", "checkbox"); b.setAttribute("aria-checked", t.done);
       b.append(el("span", "check", t.done ? "✓" : ""), el("span", "", t.text));
-      li.append(b);
+      pick.setAttribute("aria-pressed", i === w.now); pick.disabled = t.done;
+      pick.append(el("span", "", i === w.now ? "하는 중" : "지금 하기"), el("span", "fine time"));
+      li.append(b, pick);
       return li;
     }));
     const tick = () => {
-      const now = Date.now() / 1000 + offset, left = w.until ? w.until - now : now - w.since, s = Math.max(0, Math.floor(left)), run = (now - w.since) % 3600;
+      const now = Date.now() / 1000 + offset, left = w.until ? w.until - now : now - w.since, s = Math.max(0, Math.floor(left)), over = !!w.until && left <= 0;
+      const work = w.work * 60, cycle = work + w.rest * 60, run = Math.max(0, now - w.since) % cycle, rested = !over && run >= work;
       const p = (n) => String(n).padStart(2, "0"), days = Math.floor(s / 86400);
       $("war-time").textContent = (days ? `${days}일 ` : "") + `${p(Math.floor(s / 3600) % 24)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
       $("war-time").classList.toggle("near", !!w.until && left < 3600);
-      const rest = w.until && left <= 0 ? "시간이 다 됐어요. 수고했어요!" : run >= 3000 ? `쉬는 시간이에요 · ${Math.ceil((3600 - run) / 60)}분 뒤 다시 시작` : `${Math.ceil((3000 - run) / 60)}분 더 집중하고 10분 쉬어요`;
+      const rest = over ? "시간이 다 됐어요. 수고했어요!" : rested ? `쉬는 시간이에요 · ${Math.ceil((cycle - run) / 60)}분 뒤 다시 시작` : `${Math.ceil((work - run) / 60)}분 더 집중하고 ${w.rest}분 쉬어요`;
+      document.body.classList.toggle("war-break", rested);
+      $("war-ring").style.strokeDashoffset = over ? 0 : 100 - (rested ? (run - work) / (cycle - work) : run / work) * 100;
+      const sum = `지금까지 ${span(focused(w, w.since, now))} 집중`;
+      if ($("war-sum").textContent !== sum) $("war-sum").textContent = sum;
+      document.querySelectorAll("#war-top .time").forEach((e, i) => { const t = w.top[i], n = t.sec + (i === w.now ? focused(w, w.from, now) : 0), text = n >= 60 ? span(n) : ""; if (e.textContent !== text) e.textContent = text; });
       if ($("war-rest").textContent !== rest) $("war-rest").textContent = rest;
     };
     tick();
@@ -511,10 +567,17 @@ const Lab = (() => {
   $("war-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.target.elements;
-    try { await post({ op: "warOn", title: f.title.value, until: new Date(f.until.value).getTime() / 1000, top: [f.a.value, f.b.value, f.c.value] }); soon(); } catch (err) { say(err, "켜지 못했어요"); }
+    try { await post({ op: "warOn", title: f.title.value, until: new Date(f.until.value).getTime() / 1000, beat, top: [f.a.value, f.b.value, f.c.value] }); soon(); } catch (err) { say(err, "켜지 못했어요"); }
   });
   $("war-off").addEventListener("click", () => post({ op: "warOff" }).then(soon));
   $("war-quiet").addEventListener("click", () => post({ op: "warQuiet" }).then(soon));
+  $("war-awake").addEventListener("click", () => post({ op: "warAwake" }).then(soon));
+  document.querySelectorAll("#war-live [data-more]").forEach((b) => b.addEventListener("click", () => post({ op: "warMore", text: b.dataset.more }).then(() => { toast(`${b.dataset.more} 늘렸어요`); soon(); }, (e) => say(e, "늘리지 못했어요"))));
+  $("war-memo").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const box = e.target.elements.text;
+    try { await post({ op: "warMemo", text: box.value }); box.value = ""; soon(); } catch (err) { say(err, "적지 못했어요"); }
+  });
   $("war-focus").addEventListener("click", () => post({ op: "focus" }).then(() => toast("홈 뒤에 설정 창을 열었어요. ‘방해 금지’를 켜 주세요"), (e) => say(e, "열지 못했어요")));
 
   /* ---------- 화면 이어받기 ---------- */

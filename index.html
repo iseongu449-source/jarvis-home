@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>자비스 홈</title>
 <link rel="icon" type="image/png" sizes="256x256" href="./icon.png">
-<link rel="stylesheet" href="./app.css?v=b82025d6">
-<link rel="stylesheet" href="./lab.css?v=b82025d6">
-<link rel="stylesheet" href="./desk.css?v=b82025d6">
-<link rel="stylesheet" href="./big.css?v=b82025d6">
-<link rel="stylesheet" href="./care.css?v=b82025d6">
+<link rel="stylesheet" href="./app.css?v=2110c50c">
+<link rel="stylesheet" href="./lab.css?v=2110c50c">
+<link rel="stylesheet" href="./desk.css?v=2110c50c">
+<link rel="stylesheet" href="./big.css?v=2110c50c">
+<link rel="stylesheet" href="./care.css?v=2110c50c">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://ntfy.sh https://*.trycloudflare.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -408,16 +408,22 @@
       <label>무엇을 위한 시간인가요?<input name="title" maxlength="60" autocomplete="off" placeholder="예) 수학 기말고사"></label>
       <label>언제까지?<input name="until" type="datetime-local" required></label>
       <div class="row2" id="war-quick"></div>
+      <fieldset><legend>집중과 휴식</legend><div class="row2" id="war-beat"><button type="button" class="chip" data-beat="25" aria-pressed="false">25분 · 5분</button><button type="button" class="chip" data-beat="50" aria-pressed="true">50분 · 10분</button><button type="button" class="chip" data-beat="90" aria-pressed="false">90분 · 20분</button></div></fieldset>
       <fieldset><legend>꼭 끝낼 것 3가지</legend><input name="a" maxlength="80" autocomplete="off" aria-label="첫 번째"><input name="b" maxlength="80" autocomplete="off" aria-label="두 번째"><input name="c" maxlength="80" autocomplete="off" aria-label="세 번째"></fieldset>
       <button class="talk">워룸 켜기</button>
     </form>
+    <div class="glass card war-last" id="war-last" hidden></div>
     <div class="war-live" id="war-live" hidden>
       <p class="eyebrow" id="war-title"></p>
       <strong id="war-time" role="timer"></strong>
-      <p id="war-rest" role="status"></p>
+      <div class="war-beat"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><circle class="go" id="war-ring" cx="32" cy="32" r="28" pathLength="100"/></svg><div><p id="war-rest" role="status"></p><p class="fine" id="war-sum"></p></div></div>
       <ul id="war-top"></ul>
+      <form class="ask glass" id="war-memo"><input name="text" maxlength="200" autocomplete="off" required aria-label="딴생각 메모" placeholder="딴생각이 나면 여기 적고 잊어버리세요"><button class="talk">적기</button></form>
+      <ul class="war-memos" id="war-memos"></ul>
       <div class="row2">
         <div class="box-switch glass"><span>자비스 알림 끄기</span><button class="switch" id="war-quiet" role="switch" aria-checked="true" aria-label="자비스 알림 끄기"></button></div>
+        <div class="box-switch glass"><span>화면 계속 켜 두기</span><button class="switch" id="war-awake" role="switch" aria-checked="true" aria-label="화면 계속 켜 두기"></button></div>
+        <button class="pill glass" data-more="10분">+10분</button><button class="pill glass" data-more="30분">+30분</button>
         <button class="pill glass" id="war-focus">윈도우 방해 금지 열기</button>
         <button class="pill glass" data-go="today">잠깐 나가기</button>
         <button class="pill glass" id="war-off">워룸 끝내기</button>
@@ -491,21 +497,21 @@
     </div>
   </form>
 </dialog>
-<script src="./crypto.js?v=b82025d6"></script>
-<script src="./phone.js?v=b82025d6"></script>
-<script src="./lib.js?v=b82025d6"></script>
-<script src="./gl.js?v=b82025d6"></script>
-<script src="./cores.js?v=b82025d6"></script>
-<script src="./todo.js?v=b82025d6"></script>
-<script src="./app.js?v=b82025d6"></script>
-<script src="./lab.js?v=b82025d6"></script>
-<script src="./desk.js?v=b82025d6"></script>
-<script src="./big.js?v=b82025d6"></script>
-<script src="./orbit.js?v=b82025d6"></script>
-<script src="./aura.js?v=b82025d6"></script>
-<script src="./hand.js?v=b82025d6"></script>
-<script src="./brain.js?v=b82025d6"></script>
-<script src="./care.js?v=b82025d6"></script>
-<script src="./usage.js?v=b82025d6"></script>
+<script src="./crypto.js?v=2110c50c"></script>
+<script src="./phone.js?v=2110c50c"></script>
+<script src="./lib.js?v=2110c50c"></script>
+<script src="./gl.js?v=2110c50c"></script>
+<script src="./cores.js?v=2110c50c"></script>
+<script src="./todo.js?v=2110c50c"></script>
+<script src="./app.js?v=2110c50c"></script>
+<script src="./lab.js?v=2110c50c"></script>
+<script src="./desk.js?v=2110c50c"></script>
+<script src="./big.js?v=2110c50c"></script>
+<script src="./orbit.js?v=2110c50c"></script>
+<script src="./aura.js?v=2110c50c"></script>
+<script src="./hand.js?v=2110c50c"></script>
+<script src="./brain.js?v=2110c50c"></script>
+<script src="./care.js?v=2110c50c"></script>
+<script src="./usage.js?v=2110c50c"></script>
 </body>
 </html>
