@@ -6,7 +6,7 @@ window.JarvisCore = function (canvas) {
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: false, powerPreference: "high-performance" });
   if (!gl) return null;
   const float = !!gl.getExtension("EXT_color_buffer_float");   // 없으면 8비트 잔상으로
-  const COUNT = 42000;
+  const COUNT = matchMedia("(max-width: 720px)").matches ? 42000 : 110000;      // 작은 입자를 많이
 
   /* 상태별 목표값: 반지름, 흐름 세기, 흐름 촘촘함, 소용돌이, 밝기 */
   const STATES = {
@@ -115,7 +115,7 @@ window.JarvisCore = function (canvas) {
       float base = layer == 0.0 ? 1.0 : layer == 1.0 ? 1.55 : 2.5;
       soft = 1.0 - near;                                                 // 멀수록 흐리게
       gl_PointSize = pixel * base * persp * (1.0 + soft * soft * 1.6);
-      float alpha = (layer == 0.0 ? .17 : layer == 1.0 ? .32 : .72) * (.3 + .9 * near * near);
+      float alpha = (layer == 0.0 ? .16 : layer == 1.0 ? .30 : .75) * (.3 + .9 * near * near);
       float speed = clamp(length(vel) * 1.8, 0.0, 1.0);
       float twinkle = .82 + .18 * sin(time * (1.5 + seed.y * 4.0) + seed.w * 40.0);
       twinkle += high * step(.93, seed.y) * 2.2;                         // 높은 소리에 일부가 반짝임
@@ -193,7 +193,7 @@ window.JarvisCore = function (canvas) {
     return { tex, fbo, w, h };
   }
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5);            // 4K 에서도 60fps 를 지키도록 상한
+    dpr = Math.min(window.devicePixelRatio || 1, 1.75);            // 4K 에서도 60fps 를 지키도록 상한
     const w = Math.max(2, Math.round(canvas.clientWidth * dpr)), h = Math.max(2, Math.round(canvas.clientHeight * dpr));
     const rail = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--rail")) || 0;
     centerX = stage ? stage.x * dpr : w / 2 + rail * dpr / 2;
@@ -321,7 +321,7 @@ window.JarvisCore = function (canvas) {
     gl.useProgram(draw.p);
     const d = draw.u;
     gl.uniform1f(d.time, time); gl.uniform1f(d.light, now.light * (1 + .5 * loud) * (float ? .85 : 1));
-    gl.uniform1f(d.scale, scale); gl.uniform1f(d.high, band.high); gl.uniform1f(d.pixel, Math.max(1, scale / 420));
+    gl.uniform1f(d.scale, scale); gl.uniform1f(d.high, band.high); gl.uniform1f(d.pixel, Math.max(1, scale / 560));
     gl.uniform2f(d.size, W, H); gl.uniform2f(d.center, centerX, centerY);
     gl.uniform3fv(d.c1, paint[1]); gl.uniform3fv(d.c2, paint[2]); gl.uniform3fv(d.c3, paint[3]);
     gl.bindVertexArray(sets[cur].vao);

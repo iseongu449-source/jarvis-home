@@ -4,7 +4,7 @@ const GLKit = (gl) => {
   gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
   /* 셰이더 준비는 브라우저가 뒤에서 함. 다 되었는지 물어보고, 될 때까지 그리지 않아 화면이 멈칫하지 않음 */
   const side = gl.getExtension("KHR_parallel_shader_compile"), made = [], ready_ = () => !side || gl.isContextLost() || made.every((p) => gl.getProgramParameter(p, side.COMPLETION_STATUS_KHR));
-  function program(vs, fs) {
+  function program(vs, fs, out) {
     const p = gl.createProgram();
     made.push(p);
     for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
@@ -13,6 +13,7 @@ const GLKit = (gl) => {
       gl.compileShader(s);
       gl.attachShader(p, s);
     }
+    if (out) gl.transformFeedbackVaryings(p, out, gl.INTERLEAVED_ATTRIBS);
     gl.linkProgram(p);
     const u = {}, units = {};
     let ready = false;

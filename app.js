@@ -2,7 +2,7 @@
 
 const $ = (id) => document.getElementById(id);
 const NAMES = ["today", "voice", "tasks", "log", "lab", "control",      // 앞의 여섯은 왼쪽 막대와 숫자 키 1~6
-  "projects", "memory", "status", "radar", "council", "compare", "war", "link", "study", "plan", "write", "auto", "files", "report", "mission", "know", "space", "mode", "care", "tidy", "vault"];
+  "projects", "memory", "status", "radar", "council", "compare", "war", "link", "study", "plan", "write", "auto", "files", "report", "mission", "know", "space", "brain", "mode", "care", "tidy", "vault"];
 const LABEL = { idle: "대기 중", listen: "듣는 중", think: "생각 중", speak: "말하는 중" };
 
 /* 열쇠는 주소 # 뒤로 받아 이 창에만 보관 */
@@ -128,6 +128,7 @@ function go(name, auto) {
   Big.poll();
   Space.poll();
   Care.poll();
+  Brain.poll();
   Orbit.run();
   if (name === "voice" || name === "war") {
     wakeCore();
@@ -614,8 +615,10 @@ function drawLooks() {
 addEventListener("pointermove", (e) => core && screen === "voice" && core.setPointer(e.clientX, e.clientY));
 document.documentElement.addEventListener("pointerleave", () => core && core.setPointer(null));
 addEventListener("pointerdown", (e) => {
-  if (core && screen === "voice" && !e.target.closest("button, input, form, nav, dialog")) core.shock(e.clientX, e.clientY);
+  if (core && screen === "voice" && !e.target.closest("button, input, form, nav, dialog, select, .glass")) { core.setPointer(e.clientX, e.clientY); core.shock(e.clientX, e.clientY); core.press(true); }      // 누르면 퍼지고, 누르고 있으면 모임
 });
+
+for (const n of ["pointerup", "pointercancel", "blur"]) addEventListener(n, () => core && core.press(false));
 
 /* ---------- 소리 → 입자 ---------- */
 let mic = null, micWant = localStorage.getItem("mic") !== "0";
@@ -717,12 +720,13 @@ function receive(got) {
     if (v && v.n !== viewed) {
       const follow = v.by !== ME && (viewed === null ? got.now - v.t < 20 : v.linked || v.by === "jarvis");
       viewed = v.n;
-      if (follow && v.screen && v.screen !== screen) go(v.screen, true);
+      if (follow && v.screen && v.screen !== screen) { back = null; go(v.screen, true); }      // 말로 연 화면은 대화가 끝나도 그대로 둠
+      if (follow && v.fly && screen === "brain") Brain.command(v.fly);
     }
     if (got.lan) Lab.talk(got.status.talk);
     offset = data.now - Date.now() / 1000;
     const s = data.voice_state.state;
-    if (s !== "idle" && last === "idle" && screen !== "voice") { back = screen; go("voice", true); }
+    if (s !== "idle" && last === "idle" && screen !== "voice" && screen !== "brain") { back = screen; go("voice", true); }
     if (s !== "idle") clearTimeout(backTimer);
     else if (last !== "idle" && back) {             // 대화 때문에 넘어온 것이면 잠시 뒤 돌아감
       const to = back;
