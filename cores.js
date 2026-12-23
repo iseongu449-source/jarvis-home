@@ -158,7 +158,7 @@ window.JarvisCores = function (canvas) {
   const now = { spin: .35, think: 0, talk: 0, hear: 0 }, want = { low: 0, mid: 0, high: 0 }, band = { low: 0, mid: 0, high: 0 }, bandV = { low: 0, mid: 0, high: 0 }, lean = [0, 0], leanV = [0, 0], aim = [0, 0], hand = [9, 9, 0, 0], rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
   function size() {
     const p = Math.min(2, devicePixelRatio || 1), w = Math.round(canvas.clientWidth * p), h = Math.round(canvas.clientHeight * p), rail = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--rail")) || 0;
-    const tall = stage && stage.height ? stage.height * p * 1.34 : h, wide = Math.min(stage ? stage.width * p * 1.24 : w - rail * p, tall) * .98, x = stage ? stage.x * p : w / 2 + rail * p / 2; box = [x, stage && stage.y ? h - (stage.y - canvas.getBoundingClientRect().top) * p : h * .52, wide * 1.12, wide * 1.12];
+    const tall = stage && stage.height ? stage.height * p * 1.46 : h, wide = Math.min(stage ? stage.width * p * 1.42 : w - rail * p, tall) * .98, x = stage ? stage.x * p : w / 2 + rail * p / 2; box = [x, stage && stage.y ? h - (stage.y - canvas.getBoundingClientRect().top) * p : h * .52, wide * 1.12, wide * 1.12];
     const n = Math.round(Math.min(small ? 760 : 1500, wide * 1.12) * scale), m = Math.round(Math.min(small ? 1000 : 1700, wide * 1.12));      // n: 바탕 그림, m: 입자(화면 점 하나까지 또렷하게)
     if (w === W && h === H && soft && soft.w === n && dust.w === m) return;
     W = canvas.width = Math.max(2, w); H = canvas.height = Math.max(2, h); for (const t of [soft, was, fresh, dust, rest, glow]) t && t.free();

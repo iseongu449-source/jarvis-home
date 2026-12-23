@@ -304,8 +304,9 @@ function render() {
     bars([["CPU", stats.cpu], ["메모리", stats.mem], [stats.charging ? "배터리 · 충전 중" : "배터리", stats.battery],
       ["네트워크", netScore(st.net), netText(st.net)]]);
     renderTalk(st.talk);
+    renderLive(v);
     const mid = $("v-mid").getBoundingClientRect();
-    if (core) { const a = document.querySelector(".voice-top").getBoundingClientRect().bottom, b = Math.min($("v-talk").getBoundingClientRect().top, $("command").getBoundingClientRect().top); b - a > 60 ? core.setStage(mid.left + mid.width / 2, mid.width, (a + b) / 2, b - a) : core.setStage(mid.left + mid.width / 2, mid.width); }      // 단추 줄과 입력 칸 사이의 빈자리에
+    if (core) { const a = document.querySelector(".voice-top").getBoundingClientRect().bottom, b = $("command").getBoundingClientRect().top; b - a > 60 ? core.setStage(mid.left + mid.width / 2, mid.width, (a + b) / 2, b - a) : core.setStage(mid.left + mid.width / 2, mid.width); }      // 단추 줄과 입력 칸 사이의 빈자리에
   }
 }
 
@@ -421,10 +422,17 @@ function renderJob(job) {
   }));
 }
 
+/* 지금 하는 말(받아 적는 중)과 자비스의 대답. 끝나면 잠깐 두었다가 사라지고, 기록은 오른쪽에 남음 */
+let liveUntil = 0;
+function renderLive(v) {
+  const who = v.state === "speak" ? "자비스" : v.state === "idle" ? "" : "나", text = v.state === "speak" ? v.reply || "" : v.me || (v.state === "listen" ? "말씀하세요" : ""), box = $("v-live");
+  if (who && text) { liveUntil = Date.now() + 6000; $("v-live-who").textContent = who; $("v-live-text").textContent = text; box.className = "v-live" + (who === "나" ? "" : " jarvis") + (v.state === "listen" ? " typing" : ""); }
+  box.hidden = Date.now() > liveUntil;
+}
+
 function renderTalk(talk) {
   $("talk-clear").hidden = !talk.length;
-  const v = data.voice_state, live = v.state === "listen" ? v.me || "" : "";      // 말하는 동안 받아 적은 것
-  if (!changed("talk", [talk, live])) return;
+  if (!changed("talk", talk)) return;
   const log = $("talk-log");
   log.replaceChildren(...talk.map((m) => {
     const li = el("li", m.who === "me" ? "me" : "jarvis", m.text);
@@ -432,7 +440,6 @@ function renderTalk(talk) {
     return li;
   }));
   if (!talk.length) log.append(el("li", "empty", "아직 나눈 대화가 없어요. 자비스를 켜 둔 동안의 대화만 보여요."));
-  if (live) { const li = el("li", "live", live); li.setAttribute("aria-live", "off"); log.append(li); }
   log.scrollTop = log.scrollHeight;
 }
 

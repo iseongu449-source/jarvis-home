@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>자비스 홈</title>
 <link rel="icon" type="image/png" sizes="256x256" href="./icon.png">
-<link rel="stylesheet" href="./app.css?v=5ae7259d">
-<link rel="stylesheet" href="./lab.css?v=5ae7259d">
-<link rel="stylesheet" href="./desk.css?v=5ae7259d">
-<link rel="stylesheet" href="./big.css?v=5ae7259d">
-<link rel="stylesheet" href="./care.css?v=5ae7259d">
+<link rel="stylesheet" href="./app.css?v=c4dac72e">
+<link rel="stylesheet" href="./lab.css?v=c4dac72e">
+<link rel="stylesheet" href="./desk.css?v=c4dac72e">
+<link rel="stylesheet" href="./big.css?v=c4dac72e">
+<link rel="stylesheet" href="./care.css?v=c4dac72e">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://ntfy.sh https://*.trycloudflare.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -167,10 +167,7 @@
         <p class="hint" id="v-hint"></p>
         <div class="looks" id="looks" role="group" aria-label="자비스의 모습"></div>
       </div>
-      <aside class="glass card v-talk" id="v-talk" aria-label="대화">
-        <div class="title"><h2>대화</h2><button class="link" data-action="talkClear" id="talk-clear">비우기</button></div>
-        <ol class="talk-log" id="talk-log" aria-live="polite"></ol>
-      </aside>
+      <p class="v-live" id="v-live" hidden><small id="v-live-who"></small><span id="v-live-text"></span></p>
       <form class="command glass" id="command">
         <button type="button" class="round" id="wake" data-action="wake" aria-pressed="true"><svg class="ic"><use id="wake-icon" href="#i-ear"/></svg></button>
         <input id="text" maxlength="500" autocomplete="off" aria-label="자비스에게 명령" placeholder="명령 입력">
@@ -187,6 +184,10 @@
         <p class="job-now" id="job-now"></p>
         <ol class="job-log" id="job-log" aria-label="지나온 일"></ol>
       </article>
+      <aside class="glass card v-talk" id="v-talk" aria-label="대화 기록">
+        <div class="title"><h2>대화 기록</h2><button class="link" data-action="talkClear" id="talk-clear">비우기</button></div>
+        <ol class="talk-log" id="talk-log" aria-live="polite"></ol>
+      </aside>
     </div>
   </section>
 
@@ -481,20 +482,20 @@
     </div>
   </form>
 </dialog>
-<script src="./crypto.js?v=5ae7259d"></script>
-<script src="./phone.js?v=5ae7259d"></script>
-<script src="./lib.js?v=5ae7259d"></script>
-<script src="./gl.js?v=5ae7259d"></script>
-<script src="./cores.js?v=5ae7259d"></script>
-<script src="./todo.js?v=5ae7259d"></script>
-<script src="./app.js?v=5ae7259d"></script>
-<script src="./lab.js?v=5ae7259d"></script>
-<script src="./desk.js?v=5ae7259d"></script>
-<script src="./big.js?v=5ae7259d"></script>
-<script src="./orbit.js?v=5ae7259d"></script>
-<script src="./aura.js?v=5ae7259d"></script>
-<script src="./hand.js?v=5ae7259d"></script>
-<script src="./brain.js?v=5ae7259d"></script>
-<script src="./care.js?v=5ae7259d"></script>
+<script src="./crypto.js?v=c4dac72e"></script>
+<script src="./phone.js?v=c4dac72e"></script>
+<script src="./lib.js?v=c4dac72e"></script>
+<script src="./gl.js?v=c4dac72e"></script>
+<script src="./cores.js?v=c4dac72e"></script>
+<script src="./todo.js?v=c4dac72e"></script>
+<script src="./app.js?v=c4dac72e"></script>
+<script src="./lab.js?v=c4dac72e"></script>
+<script src="./desk.js?v=c4dac72e"></script>
+<script src="./big.js?v=c4dac72e"></script>
+<script src="./orbit.js?v=c4dac72e"></script>
+<script src="./aura.js?v=c4dac72e"></script>
+<script src="./hand.js?v=c4dac72e"></script>
+<script src="./brain.js?v=c4dac72e"></script>
+<script src="./care.js?v=c4dac72e"></script>
 </body>
 </html>
