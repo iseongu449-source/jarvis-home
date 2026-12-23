@@ -105,6 +105,6 @@ function starColor(k) {
   return [t <= 66 ? 1 : c(329.7 * (t - 60) ** -.1332), t <= 66 ? c(99.47 * Math.log(t) - 161.12) : c(288.12 * (t - 60) ** -.0755), t >= 66 ? 1 : t <= 19 ? 0 : c(138.52 * Math.log(t - 10) - 305.04)].map((v) => v ** 1.6);      // 빛의 세기로
 }
 /* 한 장 그리는 간격(ms). 화면이 120Hz 라도 60장까지만, 배터리로 쓸 때는 30장까지만 */
-const Pace = { battery: false, get busy() { return this.battery ? 32 : 15.5; } };
+const Pace = { battery: false, get busy() { return !document.hasFocus() ? 66 : 32; } };
 /* 충전기를 빼거나 꽂으면 바로 바뀜 */
 navigator.getBattery && navigator.getBattery().then((b) => { const see = () => { Pace.battery = !b.charging; dispatchEvent(new Event("pace")); }; see(); b.addEventListener("chargingchange", see); }, () => {});

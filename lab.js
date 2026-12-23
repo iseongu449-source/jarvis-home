@@ -90,7 +90,7 @@ const Lab = (() => {
   const focus = (id) => setTimeout(() => $(id).querySelector("input").focus(), 60);
   /* 맨 끝 숫자가 1 이면 PC 에서만, 2 면 PC 와 폰 앱에서 */
   /* 함께 쓰면 좋은 기능끼리: 뉴런 은하, 기능 목록, 화면 위의 '이어진 기능' 이 함께 씀 */
-  const KIN = "voice-listen voice-council voice-memory know-study know-write know-files know-mission know-brain study-pomo study-dday study-plan plan-tasks plan-dday plan-report tasks-today tasks-pomo tasks-log mission-write mission-compare mission-files mission-projects compare-council compare-radar radar-brief radar-auto brief-today auto-mode auto-link mode-pomo mode-deck pomo-war war-dday war-tasks files-tidy files-projects tidy-vault tidy-care vault-care care-status status-deck status-control status-link control-permits control-enroll control-link permits-memory memory-brain brain-log log-report report-pomo link-capture capture-files council-write".split(" ").map((p) => p.split("-"));
+  const KIN = "voice-listen voice-council voice-memory know-study know-write know-files know-mission know-brain study-pomo study-dday study-plan plan-tasks plan-dday plan-report tasks-today tasks-pomo tasks-log mission-write mission-compare mission-files mission-projects compare-council compare-radar radar-brief radar-auto brief-today auto-mode auto-link mode-pomo mode-deck pomo-war war-dday war-tasks files-tidy files-projects tidy-vault tidy-care vault-care care-status status-deck status-control status-link control-permits control-enroll control-link permits-memory memory-brain brain-log log-report report-pomo link-capture capture-files council-write usage-report usage-status".split(" ").map((p) => p.split("-"));
   const kin = (id) => KIN.filter((p) => p.includes(id)).map((p) => ITEMS.find((i) => i.id === p[p[0] === id ? 1 : 0])).filter(Boolean);
   const ITEMS = [
     ["brain", "뉴런 은하", "문서·기능·기억·기록이 어떻게 이어지는지 한눈에 보는 3D 지도", "brain", "은하 우주 마인드맵 별자리 주제 별표 시간 여행 신경망 두뇌 시냅스 데이터베이스 맵 전체 지도 기억 기록 연결 관계 3차원", () => { go("brain"); }, "", 2],
@@ -99,6 +99,7 @@ const Lab = (() => {
     ["care", "최적화 센터", "디스크 청소, 똑같은 파일, 메모리, 시작 프로그램을 돌봐요", "care", "최적화 청소 느려 용량 정리 중복 파일 임시 파일 배터리 그래프 속도", () => { go("care"); }, "", 2],
     ["tidy", "스마트 정리", "흩어진 다운로드 파일을 주제별로 정리해요 (되돌리기 가능)", "tidy", "다운로드 폴더 정리 분류 파일 옮기기", () => { go("tidy"); }, "", 2],
     ["vault", "타임머신", "문서를 날마다 백업하고 지난 모습을 되살려요", "vault", "백업 복구 복원 되돌리기 실수로 지운 파일 이전 버전", () => { go("vault"); }, "", 2],
+    ["usage", "토큰 사용량", "Claude 토큰을 얼마나 썼는지 기간별·세션별로 봐요", "chart", "토큰 사용량 클로드 크레딧 비용 세션 대화 모델 통계 얼마나 썼지 캐시", () => { go("usage"); }, "", 2],
     ["mission", "미션 센터", "목표만 주면 여럿이 나눠 조사하고 써서 보고서나 PPT 파일로 완성해요", "mission", "보고서 레포트 발표 자료 피피티 ppt 파워포인트 워드 탐구 과제 조사 자동 작성 에이전트", () => { go("mission"); }, "", 2],
     ["know", "지식 창고", "내 한글·워드·PDF·PPT 를 읽어 두고 물으면 근거와 함께 답해요", "know", "문서 검색 내용 찾기 자료 질문 요약 어디 있었지 파일 속 내용 기억", () => { go("know"); focus("know-form"); }, "", 2],
     ["study", "공부방", "자료를 넣으면 요약, 문제, 암기 카드를 만들고 잊을 때쯤 다시 내줘요", "study", "플래시카드 퀴즈 시험 공부 복습 암기 외우기 정리 노트 필기 교과서 문제집", () => { go("study"); }, "", 2],

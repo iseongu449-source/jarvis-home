@@ -10,7 +10,7 @@ const Brain = (() => {
   const cam = { yaw: .7, pitch: 1.05, far: 5200, x: 0, y: 0, z: 0 }, aim = { yaw: .5, pitch: .50, far: FULL, x: 0, y: 0, z: 0 }, vel = { yaw: 0, pitch: 0, far: 0, x: 0, y: 0, z: 0, m0: 0, m1: 0 }, fling = [0, 0], now = { spin: .02, rate: .16, dens: .22, glow: 1, low: 0, mid: 0, high: 0 }, points = new Map();
   let drag = null, pinch = null, until = 0, linking = null, route = null, tray = [], playing = false;
   /* 자비스 기능을 하는 일로 나눔. 새로 생긴 기능은 저절로 '그 밖에'로 */
-  const SKILLS = [["대화", "말하고 의논하는 곳", "voice listen brief council compare"], ["공부", "배우고 외우고 집중하는 곳", "study plan write pomo dday war"], ["자료", "찾고 만들고 지키는 곳", "know mission files tidy vault projects"], ["자동화", "대신 움직이는 곳", "auto mode radar link"], ["PC 돌보기", "노트북을 살피는 곳", "care deck status capture"], ["돌아보기", "지난 일을 보는 곳", "today tasks log report memory"], ["설정", "켜고 끄는 곳", "control permits enroll"]];
+  const SKILLS = [["대화", "말하고 의논하는 곳", "voice listen brief council compare"], ["공부", "배우고 외우고 집중하는 곳", "study plan write pomo dday war"], ["자료", "찾고 만들고 지키는 곳", "know mission files tidy vault projects"], ["자동화", "대신 움직이는 곳", "auto mode radar link"], ["PC 돌보기", "노트북을 살피는 곳", "care deck status capture usage"], ["돌아보기", "지난 일을 보는 곳", "today tasks log report memory"], ["설정", "켜고 끄는 곳", "control permits enroll"]];
   const REGIONS = { doc: ["문서", "주제별로 묶인 내 문서"], skill: ["자비스 기능", "누르면 바로 열려요"], mine: ["나의 하루", "기억, 기록, 할 일처럼 매일 바뀌는 것"] };
   /* 상태마다: 도는 빠르기, 신호 빠르기, 신호 빈도, 밝기 */
   const MOOD = { idle: [.018, .15, .20, .92], listen: [.045, .26, .40, 1.10], think: [.13, .62, .85, 1.22], speak: [.06, .38, .58, 1.18] };

@@ -125,7 +125,7 @@ window.JarvisCores = function (canvas) {
     uniform vec4 box; uniform vec2 screen, lean; uniform float time, spin, loud, low, mid_, high, think, talk, hit, unit; uniform vec4 mouse; uniform vec3 shock; uniform int look; out vec2 at; out float len, wid, bead; out vec3 col;
     vec2 depth;
     vec2 place(vec3 v, float t) { float ph = M.z * 2.4; if (M.w > 2.5 && M.w < 3.5) { t = fract(time * (.09 + .05 * fract(M.z * .618) + think * .16) * (1.0 + loud * .6) + B.z); float an = A.x + A.z * t * t + .10 * sin(t * 7.0 + B.x), k = .43 + (A.y - .43) * t; v = vec3(cos(an) * k, sin(an) * k * .96, B.y * t); } vec3 p = v;      // 종류 3: 가지를 타고 달리는 신호 점
-      if (M.w > .5 && M.w < 1.5 || M.w > 2.5 && M.w < 3.5) { vec3 n = normalize(cross(normalize(v + 1e-4), vec3(.3, .2, 1.0))); p += n * sin(time * .7 + ph * 3.1 + t * 5.0) * .11 * t * (1.0 + loud * 1.5); p *= 1.0 + talk * .10 * t + loud * .12 * t; } else { p += .035 * sin(v.yzx * 9.0 + time * .8 + ph) * (1.0 + mid_ * 3.0 + think); p *= 1.0 + low * .16 + hit * .12; p += C * (1.0 + loud * .10); }
+      if (M.w > .5 && M.w < 1.5 || M.w > 2.5 && M.w < 3.5) { vec3 n = normalize(cross(normalize(v + 1e-4), vec3(.3, .2, 1.0))); p += n * sin(time * .7 + ph * 3.1 + t * 5.0) * .11 * t * (1.0 + loud * 1.5); p *= 1.0 + talk * .10 * t + loud * .12 * t; } else { p += .035 * sin(v.yzx * 9.0 + time * .8 + ph) * (1.0 + mid_ * 3.0 + think); p *= 1.0 + low * .16 + hit * .12; p += C * (1.0 + loud * .10 + talk * .22); }
         float a = sin(time * .16) * .30 + lean.x * .55, b = lean.y * .35; p.xz = vec2(p.x * cos(a) + p.z * sin(a), p.z * cos(a) - p.x * sin(a)); p.yz = vec2(p.y * cos(b) - p.z * sin(b), p.y * sin(b) + p.z * cos(b)); depth = vec2(p.z, 1); 
       vec2 q = p.xy * 4.2 / (4.2 - p.z); vec2 d = q - mouse.xy; q += (d * 1.1 + mouse.zw * .05) * exp(-dot(d, d) * 6.0) * .09; vec2 e = q - shock.xy; float l = length(e) + .01; q += e / l * exp(-pow((l - shock.z * 2.6) * 5.0, 2.0)) * .12 * exp(-shock.z * 2.0); return box.xy + q / 4.0 * box.zw; }
     void main() { vec2 a = place(A, M.x); float za = depth.x; vec2 b = place(B, M.y); float zb = depth.x; vec2 k = vec2(gl_VertexID & 1, gl_VertexID >> 1); bool dot_ = M.w > 1.5 && M.w < 2.5; float z = mix(za, zb, k.x), t = mix(M.x, M.y, k.x);
@@ -186,7 +186,7 @@ window.JarvisCores = function (canvas) {
   function frame(t) {
     raf = requestAnimationFrame(frame);
     const loud = band.low + band.mid + band.high, busy = state !== "idle" || press || shockAt[2] < 2 || Math.hypot(hand[2], hand[3]) > .15 || loud > .06 || hit > .02 || Math.abs(aim[0] - lean[0]) + Math.abs(aim[1] - lean[1]) > .01;
-    if (t - last < (busy ? Pace.busy : 32) || gl.isContextLost()) return;
+    if (t - last < (busy ? Pace.busy : document.hasFocus() ? 48 : 100) || gl.isContextLost()) return;
     make(look); if (!kit.ready()) return;                          // 새 모습은 뒤에서 준비되면 나타남
     const dt = Math.min(.06, (t - last) / 1000 || .016), feel = FEEL[state], k = 1 - Math.exp(-dt * 2.8); last = t; time += dt;
     ["spin", "think", "talk", "hear"].forEach((n, i) => { now[n] += (feel[i] - now[n]) * k; });

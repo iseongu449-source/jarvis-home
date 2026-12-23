@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>자비스 홈</title>
 <link rel="icon" type="image/png" sizes="256x256" href="./icon.png">
-<link rel="stylesheet" href="./app.css?v=d963eb71">
-<link rel="stylesheet" href="./lab.css?v=d963eb71">
-<link rel="stylesheet" href="./desk.css?v=d963eb71">
-<link rel="stylesheet" href="./big.css?v=d963eb71">
-<link rel="stylesheet" href="./care.css?v=d963eb71">
+<link rel="stylesheet" href="./app.css?v=b82025d6">
+<link rel="stylesheet" href="./lab.css?v=b82025d6">
+<link rel="stylesheet" href="./desk.css?v=b82025d6">
+<link rel="stylesheet" href="./big.css?v=b82025d6">
+<link rel="stylesheet" href="./care.css?v=b82025d6">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://ntfy.sh https://*.trycloudflare.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -368,6 +368,16 @@
     <p class="fine">문서·바탕 화면·다운로드의 파일을 바뀐 것만 저장해요. 2주는 날마다, 두 달은 주마다 남겨요. 같은 노트북 안에 두므로 실수로 지우거나 고친 것은 살릴 수 있지만, 노트북이 고장 나거나 없어지면 살릴 수 없어요.</p>
   </section>
 
+  <section id="usage" aria-label="토큰 사용량" hidden>
+    <header><div><p class="eyebrow" id="usage-sum"></p><h1>토큰 사용량</h1></div></header>
+    <div class="use-bar"><div class="row2" id="usage-span" role="group" aria-label="기간"></div><label>직접 고르기 <input type="date" class="field" id="usage-from" aria-label="시작 날짜"> ~ <input type="date" class="field" id="usage-to" aria-label="끝 날짜"></label><div class="row2" id="usage-kind" role="group" aria-label="어디서 썼는지"></div></div>
+    <div class="use-parts" id="usage-parts" role="group" aria-label="볼 숫자"></div>
+    <div class="report-grid"><article class="glass card"><div class="title"><h2 id="usage-when"></h2><span class="use-read" id="usage-read" aria-live="polite"></span></div><div class="use-chart" id="usage-chart"></div><div class="use-axis" id="usage-axis"></div><div class="legend" id="usage-legend"></div><details class="use-more"><summary>표로 보기</summary><div id="usage-table"></div></details></article>
+      <article class="glass card"><h2>모델별</h2><div class="bars" id="usage-models"></div></article></div>
+    <article class="glass card"><div class="title"><h2 id="usage-count"></h2><span class="fine" id="usage-what"></span></div><div id="usage-list"></div></article>
+    <p class="fine">이 노트북에 남은 Claude 대화 기록으로 세요. 캐시 읽기는 숫자가 커도 새 입력보다 훨씬 적게 쳐요. 자비스의 짧은 말 분류와 웹 검색은 기록이 남지 않아 빠져요. Claude Code 가 지운 오래된 대화도 셀 수 없어요.</p>
+  </section>
+
   <section id="files" aria-label="파일 찾기" hidden>
     <header><div><p class="eyebrow">이 노트북의 내 폴더 전체에서 이름으로 찾아요</p><h1>파일 찾기</h1></div></header>
     <form class="ask glass" id="files-form"><svg class="ic"><use href="#i-search"/></svg><input name="text" maxlength="100" required autocomplete="off" aria-label="파일 이름" placeholder="예) 보고서 · 발표 pdf"><button class="talk">찾기</button></form>
@@ -481,20 +491,21 @@
     </div>
   </form>
 </dialog>
-<script src="./crypto.js?v=d963eb71"></script>
-<script src="./phone.js?v=d963eb71"></script>
-<script src="./lib.js?v=d963eb71"></script>
-<script src="./gl.js?v=d963eb71"></script>
-<script src="./cores.js?v=d963eb71"></script>
-<script src="./todo.js?v=d963eb71"></script>
-<script src="./app.js?v=d963eb71"></script>
-<script src="./lab.js?v=d963eb71"></script>
-<script src="./desk.js?v=d963eb71"></script>
-<script src="./big.js?v=d963eb71"></script>
-<script src="./orbit.js?v=d963eb71"></script>
-<script src="./aura.js?v=d963eb71"></script>
-<script src="./hand.js?v=d963eb71"></script>
-<script src="./brain.js?v=d963eb71"></script>
-<script src="./care.js?v=d963eb71"></script>
+<script src="./crypto.js?v=b82025d6"></script>
+<script src="./phone.js?v=b82025d6"></script>
+<script src="./lib.js?v=b82025d6"></script>
+<script src="./gl.js?v=b82025d6"></script>
+<script src="./cores.js?v=b82025d6"></script>
+<script src="./todo.js?v=b82025d6"></script>
+<script src="./app.js?v=b82025d6"></script>
+<script src="./lab.js?v=b82025d6"></script>
+<script src="./desk.js?v=b82025d6"></script>
+<script src="./big.js?v=b82025d6"></script>
+<script src="./orbit.js?v=b82025d6"></script>
+<script src="./aura.js?v=b82025d6"></script>
+<script src="./hand.js?v=b82025d6"></script>
+<script src="./brain.js?v=b82025d6"></script>
+<script src="./care.js?v=b82025d6"></script>
+<script src="./usage.js?v=b82025d6"></script>
 </body>
 </html>
