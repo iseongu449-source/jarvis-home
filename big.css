@@ -1,0 +1,53 @@
+/* 미션 센터 · 지식 창고 */
+.checks { display: flex; flex-wrap: wrap; gap: 8px; }
+.checks .chip[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 24%, transparent); color: var(--text); }
+.checks span { align-self: center; color: var(--dim); font-size: 14px; margin-right: 4px; }
+.mission-head { display: flex; align-items: flex-start; gap: 18px; }
+.mission-head > div { flex: 1; min-width: 0; }
+.mission-head h2 { font-size: 22px; line-height: 1.4; overflow-wrap: anywhere; }
+.mission-head p { color: var(--dim); line-height: 1.6; margin-top: 4px; overflow-wrap: anywhere; }
+.mission-head strong { font-size: 40px; font-weight: 250; font-variant-numeric: tabular-nums; line-height: 1; }
+.track { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 20px; }
+.track li { font-size: 13px; color: var(--dim); display: flex; flex-direction: column; gap: 8px; }
+.track li::before { content: ""; height: 5px; border-radius: 3px; background: rgba(255,255,255,.1); }
+.track li.done { color: var(--text); }
+.track li.done::before { background: var(--accent); }
+.track li.now { color: var(--text); }
+.track li.now::before { background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 20%, transparent)); background-size: 200% 100%; animation: flow 1.6s linear infinite; }
+@keyframes flow { from { background-position: 200% 0; } to { background-position: 0 0; } }
+.crew { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 10px; margin-top: 18px; }
+.crew li { padding: 12px 16px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.05); display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+.crew span { overflow-wrap: anywhere; }
+.crew small { color: var(--dim); font-variant-numeric: tabular-nums; flex: none; }
+.big-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.outline { display: flex; flex-direction: column; gap: 14px; counter-reset: part; }
+.outline li { counter-increment: part; padding-left: 34px; position: relative; line-height: 1.55; }
+.outline li::before { content: counter(part); position: absolute; left: 0; top: 1px; width: 23px; height: 23px; border-radius: 50%; border: 1px solid var(--line); font-size: 12px; display: grid; place-items: center; color: var(--dim); }
+.outline li.done::before { background: color-mix(in srgb, var(--accent) 30%, transparent); border-color: transparent; color: var(--text); }
+.outline b { font-weight: 600; }
+.outline small { display: block; color: var(--dim); font-size: 13px; }
+.made { display: flex; flex-direction: column; }
+.made .row { gap: 10px; }
+.made .what, .cites .what { overflow-wrap: anywhere; }
+.change { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.change .field { flex: 1 1 220px; }
+.fine-list { display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; }
+.fine-list a, .fine-list button { text-align: left; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+.fine-list a:hover, .fine-list button:hover { color: var(--accent); }
+.fine-list small { color: var(--dim); }
+
+.know-nums { display: flex; flex-wrap: wrap; gap: 8px; flex: none; }
+.know-nums .chip { cursor: default; }
+.qa { display: flex; flex-direction: column; gap: 14px; }
+.qa h2 { font-size: 17px; line-height: 1.5; overflow-wrap: anywhere; }
+.cites { display: flex; flex-direction: column; margin-top: 14px; border-top: 1px solid var(--line); padding-top: 8px; }
+.cites summary { cursor: pointer; padding: 8px 0; display: flex; gap: 10px; align-items: center; list-style: none; }
+.cites summary::-webkit-details-marker { display: none; }
+.cites summary b { color: var(--accent); font-weight: 600; flex: none; }
+.cites summary .what { flex: 1; min-width: 0; }
+.cites details p { color: var(--dim); font-size: 14px; line-height: 1.65; padding: 2px 0 12px 30px; white-space: pre-line; overflow-wrap: anywhere; user-select: text; }
+@media (max-width: 1000px) { .big-grid { grid-template-columns: 1fr; } }
+@media (max-width: 720px) {
+  .track { grid-template-columns: repeat(3, 1fr); row-gap: 14px; }
+  .mission-head strong { font-size: 30px; }
+}

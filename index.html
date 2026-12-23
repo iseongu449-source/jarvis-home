@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>자비스 홈</title>
 <link rel="icon" type="image/png" sizes="256x256" href="./icon.png">
-<link rel="stylesheet" href="./app.css?v=9aa1d7e9">
-<link rel="stylesheet" href="./lab.css?v=9aa1d7e9">
-<link rel="stylesheet" href="./desk.css?v=9aa1d7e9">
+<link rel="stylesheet" href="./app.css?v=24d85b3e">
+<link rel="stylesheet" href="./lab.css?v=24d85b3e">
+<link rel="stylesheet" href="./desk.css?v=24d85b3e">
+<link rel="stylesheet" href="./big.css?v=24d85b3e">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://ntfy.sh https://*.trycloudflare.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -34,6 +35,8 @@
   <symbol id="i-study" viewBox="0 0 24 24"><path d="M12 6.500c-2-1.600-4.700-2-8-2v13c3.300 0 6 .4 8 2 2-1.600 4.700-2 8-2v-13c-3.300 0-6 .4-8 2zM12 6.500v13"/></symbol>
   <symbol id="i-auto" viewBox="0 0 24 24"><path d="M13 3.500L5.500 13.500H12l-1 7 7.500-10H12z"/></symbol>
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16M7 16.500v-5M12 16.500V6M17 16.500v-8"/></symbol>
+  <symbol id="i-mission" viewBox="0 0 24 24"><path d="M12 3.500c3.500 2.300 5 5.500 5 9.500l-2.500 3h-5L7 13c0-4 1.500-7.200 5-9.500zM9.500 16l-1 4.500L12 18.500l3.500 2-1-4.500M7 12l-3 3.500v2.500l3.500-1.500M17 12l3 3.500v2.500l-3.500-1.500"/><circle cx="12" cy="10" r="1.700"/></symbol>
+  <symbol id="i-know" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.500" ry="2.800"/><path d="M4.500 6v6c0 1.500 3.400 2.800 7.500 2.800s7.500-1.300 7.500-2.800V6M4.500 12v6c0 1.500 3.400 2.800 7.500 2.800s7.500-1.300 7.500-2.800v-6"/></symbol>
   <symbol id="i-core" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6"/><path d="M12 3.2a8.8 8.8 0 0 1 8.8 8.8M12 20.8A8.8 8.8 0 0 1 3.2 12"/><path d="M12 6.6a5.4 5.4 0 0 0-5.4 5.4M17.4 12a5.4 5.4 0 0 1-5.4 5.4"/><circle cx="19" cy="4.8" r=".9"/></symbol>
   <symbol id="i-tasks" viewBox="0 0 24 24"><path d="M3.5 6.5l1.9 1.9 3.4-3.8M3.5 16.5l1.9 1.9 3.4-3.8M12 7h8.5M12 17h8.5M12 12h5"/></symbol>
   <symbol id="i-log" viewBox="0 0 24 24"><path d="M6 3.5v3M6 11.5v1M6 17.5v3"/><circle cx="6" cy="9" r="2.2"/><circle cx="6" cy="15" r="2.2"/><path d="M11.5 9h9M11.5 15h6"/></symbol>
@@ -261,6 +264,23 @@
     <p class="fine">30분마다 구글 뉴스에서 새 소식을 모으고, 아침과 3시간마다 Claude 가 중요한 것만 골라요. 오늘 꼭 알아야 할 것은 카카오톡으로 하루 두 번까지 알려요.</p>
   </section>
 
+  <section id="mission" aria-label="미션 센터" hidden>
+    <header><div><p class="eyebrow" id="mission-sum"></p><h1>미션 센터</h1></div><div class="row2" id="mission-past"></div></header>
+    <form class="glass card paste" id="mission-form"><textarea id="mission-text" maxlength="3000" required aria-label="목표" placeholder="무엇을 만들까요? 주제, 읽을 사람, 꼭 넣을 것을 적으면 더 좋아요. 예) 환기가 집중력에 미치는 영향, 통합과학 5분 발표, 우리 학교에서 할 수 있는 방법까지" style="min-height:92px"></textarea>
+      <div class="checks" id="mission-kind" role="group" aria-label="만들 것"></div><div class="checks" id="mission-size" role="group" aria-label="분량"></div>
+      <div class="row2"><div class="checks" id="mission-more"></div><button class="talk" id="mission-go">미션 시작</button></div></form>
+    <div class="stack" id="mission-body"></div>
+  </section>
+
+  <section id="know" aria-label="지식 창고" hidden>
+    <header><div><p class="eyebrow" id="know-sum"></p><h1>지식 창고</h1></div><div class="box-switch"><span>내 문서 읽어 두기</span><button class="switch" id="know-on" role="switch" aria-checked="true" aria-label="내 문서 읽어 두기"></button></div></header>
+    <form class="ask glass" id="know-form"><svg class="ic"><use href="#i-search"/></svg><input name="text" maxlength="600" required autocomplete="off" aria-label="내 문서에 묻기" placeholder="내 문서에 물어보세요. 예) 지난 발표에서 소개한 건축물이 뭐였지?"><button class="talk" id="know-go">묻기</button></form>
+    <div class="know-nums" id="know-nums"></div>
+    <div class="stack" id="know-body" aria-live="polite"></div>
+    <p class="fine">다운로드·문서·바탕 화면의 한글, 워드, PDF, PPT, 엑셀, 글 파일을 읽어 이 PC 에만 저장해요. 물으면 관련된 대목 몇 개만 Claude 에 보내요. 통장·비밀번호·신분증처럼 보이는 파일은 읽지 않아요.</p>
+    <div class="row2" style="flex:none"><button class="chip" id="know-again">지금 다시 읽기</button><button class="chip" id="know-clear">물음 지우기</button><button class="chip danger" id="know-forget">읽어 둔 것 모두 지우기</button></div>
+  </section>
+
   <section id="study" aria-label="공부방" hidden>
     <header><div><p class="eyebrow" id="study-sum"></p><h1>공부방</h1></div></header>
     <form class="glass card paste" id="study-form"><textarea id="study-text" maxlength="18000" required aria-label="공부할 자료" placeholder="교과서, 필기, 웹페이지 글을 붙여 넣으세요. 요약, 문제 5개, 암기 카드를 만들고 잊을 때쯤 다시 내줘요."></textarea>
@@ -403,13 +423,14 @@
     </div>
   </form>
 </dialog>
-<script src="./crypto.js?v=9aa1d7e9"></script>
-<script src="./phone.js?v=9aa1d7e9"></script>
-<script src="./lib.js?v=9aa1d7e9"></script>
-<script src="./core.js?v=9aa1d7e9"></script>
-<script src="./todo.js?v=9aa1d7e9"></script>
-<script src="./app.js?v=9aa1d7e9"></script>
-<script src="./lab.js?v=9aa1d7e9"></script>
-<script src="./desk.js?v=9aa1d7e9"></script>
+<script src="./crypto.js?v=24d85b3e"></script>
+<script src="./phone.js?v=24d85b3e"></script>
+<script src="./lib.js?v=24d85b3e"></script>
+<script src="./core.js?v=24d85b3e"></script>
+<script src="./todo.js?v=24d85b3e"></script>
+<script src="./app.js?v=24d85b3e"></script>
+<script src="./lab.js?v=24d85b3e"></script>
+<script src="./desk.js?v=24d85b3e"></script>
+<script src="./big.js?v=24d85b3e"></script>
 </body>
 </html>
