@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>자비스 홈</title>
 <link rel="icon" type="image/png" sizes="256x256" href="./icon.png">
-<link rel="stylesheet" href="./app.css?v=c4dac72e">
-<link rel="stylesheet" href="./lab.css?v=c4dac72e">
-<link rel="stylesheet" href="./desk.css?v=c4dac72e">
-<link rel="stylesheet" href="./big.css?v=c4dac72e">
-<link rel="stylesheet" href="./care.css?v=c4dac72e">
+<link rel="stylesheet" href="./app.css?v=d963eb71">
+<link rel="stylesheet" href="./lab.css?v=d963eb71">
+<link rel="stylesheet" href="./desk.css?v=d963eb71">
+<link rel="stylesheet" href="./big.css?v=d963eb71">
+<link rel="stylesheet" href="./care.css?v=d963eb71">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://ntfy.sh https://*.trycloudflare.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -178,11 +178,10 @@
     </div>
     <div class="v-right">
       <article class="glass card job" id="job" aria-label="맡긴 일의 진행 정도" hidden>
-        <div class="job-top"><div><small id="job-state"></small><h2 id="job-title"></h2></div><strong id="job-pct"></strong></div>
-        <div class="job-bar" id="job-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="진행 정도"><i></i></div>
+        <div class="job-top"><div class="job-ring" id="job-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="진행 정도"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27"/><circle class="fill" cx="32" cy="32" r="27" pathLength="100"/></svg><strong id="job-pct"></strong></div><div><h2 id="job-title"></h2><small id="job-state"></small></div></div>
         <ol class="job-steps" id="job-steps"></ol>
         <p class="job-now" id="job-now"></p>
-        <ol class="job-log" id="job-log" aria-label="지나온 일"></ol>
+        <details class="job-more"><summary>자세히</summary><ol class="job-log" id="job-log" aria-label="지나온 일"></ol></details>
       </article>
       <aside class="glass card v-talk" id="v-talk" aria-label="대화 기록">
         <div class="title"><h2>대화 기록</h2><button class="link" data-action="talkClear" id="talk-clear">비우기</button></div>
@@ -335,7 +334,7 @@
     <article class="glass card" id="flow-draft" aria-live="polite" hidden></article>
     <article class="glass card"><h2>내 자동화</h2><div id="flow-list"></div></article>
     <article class="glass card"><h2>실행한 기록</h2><ul class="list" id="flow-runs"></ul></article>
-    <p class="fine">자비스와 노트북이 켜져 있을 때만 해요. 지우기나 PC 끄기는 자동화로 시켜도 물어봐요.</p>
+    <p class="fine">자비스와 노트북이 켜져 있을 때만 해요. 묻지 않고 하니, PC 끄기를 넣을 때는 하던 일을 저장해 두세요.</p>
   </section>
 
   <section id="mode" aria-label="상황 모드" hidden>
@@ -437,7 +436,7 @@
     <div class="pair">
       <article class="glass card"><h2>켜고 끄기</h2><div id="set-list"></div></article>
       <article class="glass card"><div class="title"><h2>먼저 챙기기</h2><button class="link" data-action="briefNow">지금 브리핑</button></div><div id="pro-list"></div></article>
-      <article class="glass card pc-only"><h2>자비스 권한</h2><p class="fine">끄면 자비스가 그 일을 하지 않아요. 파일 삭제와 PC 끄기는 켜 두어도 할 때마다 물어봐요.</p><div id="permit-list"></div></article>
+      <article class="glass card pc-only"><h2>자비스 권한</h2><p class="fine">끄면 자비스가 그 일을 하지 않아요. 켜 두면 묻지 않고 해요. 지운 파일은 휴지통에, 덮어쓴 파일의 원본은 jarvis_data/undo 에 남아요.</p><div id="permit-list"></div></article>
     </div>
   </section>
   <button class="glass job-pill" id="job-pill" data-go="voice" hidden></button>
@@ -482,20 +481,20 @@
     </div>
   </form>
 </dialog>
-<script src="./crypto.js?v=c4dac72e"></script>
-<script src="./phone.js?v=c4dac72e"></script>
-<script src="./lib.js?v=c4dac72e"></script>
-<script src="./gl.js?v=c4dac72e"></script>
-<script src="./cores.js?v=c4dac72e"></script>
-<script src="./todo.js?v=c4dac72e"></script>
-<script src="./app.js?v=c4dac72e"></script>
-<script src="./lab.js?v=c4dac72e"></script>
-<script src="./desk.js?v=c4dac72e"></script>
-<script src="./big.js?v=c4dac72e"></script>
-<script src="./orbit.js?v=c4dac72e"></script>
-<script src="./aura.js?v=c4dac72e"></script>
-<script src="./hand.js?v=c4dac72e"></script>
-<script src="./brain.js?v=c4dac72e"></script>
-<script src="./care.js?v=c4dac72e"></script>
+<script src="./crypto.js?v=d963eb71"></script>
+<script src="./phone.js?v=d963eb71"></script>
+<script src="./lib.js?v=d963eb71"></script>
+<script src="./gl.js?v=d963eb71"></script>
+<script src="./cores.js?v=d963eb71"></script>
+<script src="./todo.js?v=d963eb71"></script>
+<script src="./app.js?v=d963eb71"></script>
+<script src="./lab.js?v=d963eb71"></script>
+<script src="./desk.js?v=d963eb71"></script>
+<script src="./big.js?v=d963eb71"></script>
+<script src="./orbit.js?v=d963eb71"></script>
+<script src="./aura.js?v=d963eb71"></script>
+<script src="./hand.js?v=d963eb71"></script>
+<script src="./brain.js?v=d963eb71"></script>
+<script src="./care.js?v=d963eb71"></script>
 </body>
 </html>

@@ -393,27 +393,31 @@ function claudeRow(c) {
 /* 음성이나 글로 맡긴 일: 퍼센트, 단계, 지금 하는 일, 지나온 일 */
 const JOB = { run: "진행 중", wait: "허용을 기다리는 중", done: "끝났어요", error: "끝내지 못했어요" };
 function renderJob(job) {
-  const going = !!job && (job.state === "run" || job.state === "wait"), pct = job ? (job.est ? "약 " : "") + job.pct + "%" : "";
+  const going = !!job && (job.state === "run" || job.state === "wait"), old = job && !going ? Date.now() / 1000 + offset - job.updated : 0;
+  if (old > (job && job.state === "error" ? 60 : 12)) job = null;                       // 끝나면 잠깐 보여 주고 치움 (답은 대화 기록에 남음)
   $("job").hidden = !job;
   $("job-pill").hidden = !going || screen === "voice" || screen === "war";
   if (!job) return;
   const sec = Math.max(0, Math.round((going ? Date.now() / 1000 + offset : job.updated) - job.started));
-  const took = sec < 60 ? `${sec}초` : `${Math.floor(sec / 60)}분 ${sec % 60}초`;
-  $("job-state").textContent = [JOB[job.state], job.total ? `${Math.min(job.done + (going ? 1 : 0), job.total)}/${job.total} 단계` : "", took].filter(Boolean).join(" · ");
-  $("job-pill").textContent = `자비스 작업 ${pct} · ${job.current || job.action || job.title}`;
+  $("job-state").textContent = `${JOB[job.state]} · ${sec < 60 ? `${sec}초` : `${Math.floor(sec / 60)}분 ${sec % 60}초`}`;
   if (!changed("job", job)) return;
   $("job").dataset.state = job.state;
-  $("job-title").textContent = job.title + (job.model ? ` · ${job.model}` : "");
-  $("job-pct").textContent = pct;
+  $("job-title").textContent = job.title;
+  $("job-title").title = job.model || "";
+  $("job-pct").textContent = job.state === "done" ? "✓" : job.state === "error" ? "!" : job.pct;
   $("job-bar").setAttribute("aria-valuenow", job.pct);
-  $("job-bar").firstElementChild.style.width = job.pct + "%";
-  $("job-steps").replaceChildren(...job.steps.map(([name, state]) => {
-    const li = el("li", state);
-    li.append(el("i", "", state === "completed" ? "✓" : ""), el("span", "", name));
-    if (state === "in_progress") li.setAttribute("aria-current", "step");
+  $("job-bar").querySelector(".fill").style.strokeDashoffset = 100 - job.pct;
+  $("job-steps").replaceChildren(...(going ? job.steps : []).map(([name, state]) => {
+    const li = el("li", state, name);
+    if (state === "in_progress") { li.setAttribute("aria-current", "step"); if (job.action) li.append(el("small", "", job.action)); }
     return li;
   }));
-  $("job-now").textContent = going ? "지금: " + (job.action || "생각하는 중") : job.summary;
+  $("job-now").textContent = going ? (job.steps.length ? "" : job.action || "생각하는 중") : job.state === "error" ? job.summary : "";
+  /* 다른 화면에서는 알약 하나: 게이지 + 지금 단계, 단계만큼의 점 */
+  const ring = el("i", "mini-ring"), dots = el("span", "dots"); ring.style.setProperty("--p", job.pct); dots.append(...job.steps.map(([, state]) => el("i", state)));
+  $("job-pill").replaceChildren(ring, el("b", "", job.current || job.action || job.title), dots);
+  $("job-pill").setAttribute("aria-label", `자비스 작업 ${job.pct}% · ${job.current || job.title}`);
+  $("job").querySelector(".job-more").hidden = !job.log.length;
   $("job-log").replaceChildren(...job.log.slice(-30).reverse().map((r) => {
     const li = el("li", r.ok === false ? "bad" : "");
     li.append(el("time", "", new Date(r.t * 1000).toTimeString().slice(0, 8)), el("span", "", r.text),
@@ -426,7 +430,7 @@ function renderJob(job) {
 let liveUntil = 0;
 function renderLive(v) {
   const who = v.state === "speak" ? "자비스" : v.state === "idle" ? "" : "나", text = v.state === "speak" ? v.reply || "" : v.me || (v.state === "listen" ? "말씀하세요" : ""), box = $("v-live");
-  if (who && text) { liveUntil = Date.now() + 6000; $("v-live-who").textContent = who; $("v-live-text").textContent = text; box.className = "v-live" + (who === "나" ? "" : " jarvis") + (v.state === "listen" ? " typing" : ""); }
+  if (who && text) { liveUntil = Date.now() + 6000; $("v-live-who").textContent = who; $("v-live-text").textContent = text.replace(/^나: /, ""); box.className = "v-live" + (who === "나" ? "" : " jarvis") + (v.state === "listen" ? " typing" : ""); }
   box.hidden = Date.now() > liveUntil;
 }
 
