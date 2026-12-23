@@ -157,3 +157,4 @@ body.war-room #core2 { opacity: .5; }
 .space-info .peek { color: #cdd3e2; font-size: 14px; line-height: 1.7; display: -webkit-box; -webkit-line-clamp: 9; -webkit-box-orient: vertical; overflow: hidden; user-select: text; }
 @media (max-width: 720px) { #brain-form { flex-wrap: nowrap; border-radius: 999px; padding: 5px 5px 5px 16px; } }
 @media (max-width: 720px) { #brain .space-info { bottom: 12px; max-height: 42%; } #brain .space-info:has(.answer) { max-height: 56%; } }
+@media (min-width: 721px) { .looks { flex-wrap: wrap; overflow: visible; max-width: 660px; } .looks button { font-size: 12.5px; padding: 6px 11px; } }
