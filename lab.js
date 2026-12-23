@@ -89,9 +89,11 @@ const Lab = (() => {
   const act = (name) => () => document.dispatchEvent(new CustomEvent("jarvis-act", { detail: name }));
   const focus = (id) => setTimeout(() => $(id).querySelector("input").focus(), 60);
   /* 맨 끝 숫자가 1 이면 PC 에서만, 2 면 PC 와 폰 앱에서 */
+  /* 함께 쓰면 좋은 기능끼리: 뉴런 은하, 기능 목록, 화면 위의 '이어진 기능' 이 함께 씀 */
+  const KIN = "voice-listen voice-council voice-memory know-study know-write know-files know-mission know-brain study-pomo study-dday study-plan plan-tasks plan-dday plan-report tasks-today tasks-pomo tasks-log mission-write mission-compare mission-files mission-projects compare-council compare-radar radar-brief radar-auto brief-today auto-mode auto-link mode-pomo mode-deck pomo-war war-dday war-tasks files-tidy files-projects tidy-vault tidy-care vault-care care-status status-deck status-control status-link control-permits control-enroll control-link permits-memory memory-brain brain-log log-report report-pomo link-capture capture-files council-write".split(" ").map((p) => p.split("-"));
+  const kin = (id) => KIN.filter((p) => p.includes(id)).map((p) => ITEMS.find((i) => i.id === p[p[0] === id ? 1 : 0])).filter(Boolean);
   const ITEMS = [
-    ["space", "은하", "문서와 자비스의 모든 기능이 떠 있는 3D 우주 지도", "space", "마인드맵 우주 별자리 3차원 지도 관계 연결 한눈에 주제", () => { go("space"); }, "", 2],
-    ["brain", "뉴런 은하", "기억·기록·지식이 신경망처럼 이어진 거대한 데이터베이스 지도", "brain", "신경망 두뇌 시냅스 데이터베이스 맵 전체 지도 기억 기록 연결 관계 3차원", () => { go("brain"); }, "", 2],
+    ["brain", "뉴런 은하", "문서·기능·기억·기록이 어떻게 이어지는지 한눈에 보는 3D 지도", "brain", "은하 우주 마인드맵 별자리 주제 별표 시간 여행 신경망 두뇌 시냅스 데이터베이스 맵 전체 지도 기억 기록 연결 관계 3차원", () => { go("brain"); }, "", 2],
     ["auto", "자동화 작업실", "말하듯 적으면 여러 단계 자동화를 만들어 줘요", "auto", "루틴 예약 매일 아침 자동 실행 규칙 알람 배터리 날씨 우산 워크플로", () => { go("auto"); }, "", 2],
     ["mode", "상황 모드", "수업·공부·발표·취침에 맞게 소리와 화면을 한 번에 바꿔요", "mode", "수업 모드 무음 방해 금지 프로필 와이파이 자동 전환 장면", () => { go("mode"); }, "", 2],
     ["care", "최적화 센터", "디스크 청소, 똑같은 파일, 메모리, 시작 프로그램을 돌봐요", "care", "최적화 청소 느려 용량 정리 중복 파일 임시 파일 배터리 그래프 속도", () => { go("care"); }, "", 2],
@@ -220,7 +222,7 @@ const Lab = (() => {
     $("hub").replaceChildren(...ITEMS.filter((i) => !["today", "voice", "tasks", "log", "control", "listen", "pomo", "brief", "enroll", "deck", "dday", "permits"].includes(i.id)).map((i) => {      // 막대나 설정에 이미 있는 것은 뺌 (찾기에는 나옴)
       const b = button("glass tile", undefined, i.run), name = el("b", "", i.name);
       if (i.tag && (i.id === "radar" ? state.radar.on : state.timeline)) name.append(el("i", "", "늘 켜짐"));
-      b.append(icon(i.ic), name, el("em", "", i.desc));
+      b.append(icon(i.ic), name, el("em", "", i.desc)); b.dataset.kin = i.id;
       return b;
     }));
   }
@@ -577,6 +579,6 @@ const Lab = (() => {
   }
 
   const hear = () => { voiceOn = true; heard = Date.now() / 1000; };      // 말로 시켰으면 대답도 소리로
-  return { SCREENS, FAR, poll, war, news, talk, hear, open, search, items: ITEMS };
+  return { SCREENS, FAR, poll, war, news, talk, hear, open, search, items: ITEMS, KIN, kin };
 })();
 window.Lab = Lab;

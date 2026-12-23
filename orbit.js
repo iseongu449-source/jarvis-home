@@ -44,11 +44,11 @@ const Orbit = (() => {
           float cl = textureLod(map, vec2(q.x + time * .0005, q.y), 0.0).g, edge = mix(.70, .46, cover), cloud = smoothstep(edge, edge + .2, cl); face = mix(face, vec3(.30, .42, .52) * (.02 + day * (.25 + .75 * max(mu, 0.0))), cloud * .26);
           float scan = fract(lat / PI + .5 - time * .022); face += ICE * (exp(-scan * 60.0) * .16 + exp(-pow((scan - .5) * 400.0, 2.0)) * .0) * (.4 + spot * 2.0);                                   // 훑고 지나가는 빛
           vec3 H_ = normalize(sun - d); face += vec3(.80, .92, 1.0) * (pow(max(dot(n, H_), 0.0), 140.0) * .35 + pow(max(dot(n, H_), 0.0), 18.0) * .008) * (1.0 - land * .7) * day; face += AMBER * dusk * .035;
-          float haze = pow(1.0 - view, 3.0); col = face + mix(ICE, AMBER, dusk * .6) * haze * (.05 + .22 * smoothstep(-.2, .4, mu));
-        } else col = stars(d) + vec3(.012, .022, .038) * pow(max(0.0, 1.0 - abs(dot(d, normalize(vec3(.5, .8, .35)))) * 2.6), 2.0);
-        float hgt = max(miss - 1.0, 0.0); if (space_ > .5 && b > 0.0) { float lit = smoothstep(-.25, .35, toward); vec3 air = mix(mix(AMBER, ICE, .25), ICE, smoothstep(-.05, .3, toward)); col += air * (exp(-hgt * 70.0) * .50 + exp(-hgt * 11.0) * .075) * (lit + .10);
+          float haze = pow(1.0 - view, 3.0); col = face + mix(ICE, AMBER, dusk * .6) * haze * (.02 + .10 * smoothstep(-.2, .4, mu));
+        } else col = stars(d) + vec3(.004, .008, .016) * pow(max(0.0, 1.0 - abs(dot(d, normalize(vec3(.5, .8, .35)))) * 2.6), 2.0);
+        float hgt = max(miss - 1.0, 0.0); if (space_ > .5 && b > 0.0) { float lit = smoothstep(-.25, .35, toward); vec3 air = mix(mix(AMBER, ICE, .25), ICE, smoothstep(-.05, .3, toward)); col += air * (exp(-hgt * 130.0) * .62 + exp(-hgt * 14.0) * .014) * (lit + .10);
           float shell = abs(hgt - .032), kk = fwidth(hgt) + 1e-5, a = atan(near.y, near.x) * 28.6479; col += ICE * smoothstep(kk * 1.3, kk * .3, shell) * step(.22, fract(a * .1 + time * .01)) * .16; col += ICE * smoothstep(kk, 0.0, abs(hgt - .040) - .005 * step(fract(a * .2), .06) - .0022) * smoothstep(.10, .03, abs(fract(a) - .5)) * .22; }      // 대기 바깥의 눈금띠
-        float sd = dot(d, sun); if (space_ > .5) col += vec3(.90, .96, 1.0) * (smoothstep(.99965, .9998, sd) * 22.0 + pow(max(sd, 0.0), 1400.0) * 2.4) + mix(ICE, vec3(1), .3) * pow(max(sd, 0.0), 90.0) * .16;
+        float sd = dot(d, sun); if (space_ > .5) col += vec3(.90, .96, 1.0) * (smoothstep(.99965, .9998, sd) * 22.0 + pow(max(sd, 0.0), 1400.0) * 2.4) + mix(ICE, vec3(1), .3) * pow(max(sd, 0.0), 220.0) * .05;
         o = vec4(col, 1);
       }`);
     /* 도시를 잇는 길과 위성: 행성 뒤로 넘어가면 가려짐 */
@@ -77,17 +77,17 @@ const Orbit = (() => {
           float bevel = min(24.0 * unit, min(h.x, h.y) * .7), t = clamp(-d / bevel, 0.0, 1.0), k = 1.0 - t, curve = k * k * (1.35 - sqrt(max(0.0, 1.0 - k * k)) * .35);
           vec2 bend = -n * curve * 58.0 * unit + off * 1.8;                                                                                            // 가장자리일수록 크게 휨
           vec2 a = uv + bend * px; vec3 clear_ = vec3(look(a, 1.6).r, look(uv + bend * 1.07 * px, 1.6).g, look(uv + bend * 1.15 * px, 1.6).b);                // 색마다 조금씩 다르게 휘어 무지갯빛 테
-          vec3 fog = mist(uv + off * 2.0 * px); fog = fog / (1.0 + fog * 14.0) * .50 + vec3(.0050, .0070, .0105);
+          vec3 fog = mist(uv + off * 2.0 * px); fog = fog / (1.0 + fog * 14.0) * .30 + vec3(.0034, .0048, .0076);
           col = mix(fog, clear_ / (1.0 + clear_ * 1.1) * .8 + .008, smoothstep(.0, 1.0, k * k) * .82);
           vec2 to = light - p; float dist = length(to) / (260.0 * unit); to = normalize(to + .01); float face = dot(n, to);
           float line = smoothstep(-1.9 * unit, -.5 * unit, d) , inner = exp(-pow((d + 3.4 * unit) / (2.3 * unit), 2.0));
           col += vec3(1.0, .97, .92) * line * (.045 + .42 * pow(max(face, 0.0), 2.5) * exp(-dist * .55) + .13 * pow(max(-face, 0.0), 3.0));                      // 빛 쪽 테두리와 맞은편 테두리의 반짝임
           col += vec3(1.0, .96, .9) * inner * pow(max(face, 0.0), 3.0) * .055 * exp(-dist * .4);
-          col += vec3(1.0, .95, .88) * (.019 * exp(-dot(p - light, p - light) / pow(210.0 * unit, 2.0)) + .012 * smoothstep(.2, 1.0, c.y / h.y));                      // 표면에 번지는 광택
+          col += vec3(1.0, .95, .88) * (.019 * exp(-dot(p - light, p - light) / pow(210.0 * unit, 2.0)) + .005 * smoothstep(.2, 1.0, c.y / h.y));                      // 표면에 번지는 광택
           col *= 1.0 - .22 * exp(-pow((d + 9.0 * unit) / (8.0 * unit), 2.0)) * max(-face, 0.0); col += glint * .05;
           col = mix(col, look(uv, 0.0), smoothstep(-1.0, 0.0, d));
-        } else { col = look(uv + off * px, 0.0) * (1.0 - cast_ * .75); col += glint * .06; }
-        col += textureLod(soft, uv, 0.0).rgb * .10 * (d < 0.0 ? .25 : 1.0);
+        } else { vec2 a = uv + off * px; vec3 m = look(a, 0.0), n4 = (look(a + vec2(px.x, 0), 0.0) + look(a - vec2(px.x, 0), 0.0) + look(a + vec2(0, px.y), 0.0) + look(a - vec2(0, px.y), 0.0)) * .25; col = max(m + (m - n4) * .8, 0.0) * (1.0 - cast_ * .75); col += glint * .06; }
+        col += textureLod(soft, uv, 0.0).rgb * .03 * (d < 0.0 ? .25 : 1.0);
         vec2 v = uv - .5; col *= shade * (1.0 - dot(v, v) * .5);
         o = vec4(film(col * 1.05) + grain(p + seed) / 170.0, 1);
       }`);
@@ -115,7 +115,7 @@ const Orbit = (() => {
     return true;
   }
   function size() {
-    W = innerWidth; H = innerHeight; P = Math.min(Pace.battery ? 1 : 1.25, devicePixelRatio || 1); dirty = true;
+    W = innerWidth; H = innerHeight; P = Math.min(Pace.battery ? 1.5 : 2, devicePixelRatio || 1); dirty = true;
     if (!art) return;
     canvas.width = Math.round(W * P); canvas.height = Math.round(H * P);
     scene && (scene.free(), glow.free());
@@ -223,9 +223,15 @@ const Orbit = (() => {
   let idle = 0, drawn = 0, gone = false;
   function run() { clearTimeout(idle); if (!raf && art && !document.hidden) raf = requestAnimationFrame(frame); }
   function quit() { art = null; document.body.classList.remove("world", "flat-glass"); const lose = gl.getExtension("WEBGL_lose_context"); gone = true; lose && lose.loseContext(); }      // 그래픽 장치가 없어 너무 느린 곳: 가벼운 옛 배경으로
+  /* 다음에 켤 때 그림이 준비되기 전까지 보여 줄 마지막 풍경 (이 기기에만 저장) */
+  function keep() {
+    if (!art || screen !== "today" || document.hidden) return;
+    try { draw(performance.now()); const c = document.createElement("canvas"); c.width = 1280; c.height = Math.round(1280 * H / W); c.getContext("2d").drawImage(canvas, 0, 0, c.width, c.height); localStorage.setItem("world-shot", c.toDataURL("image/jpeg", .72)); } catch (e) { /* 저장 칸이 없으면 다음에도 옛 배경부터 */ }
+  }
+  try { const shot = localStorage.getItem("world-shot"); if (shot && shot.startsWith("data:image/jpeg")) { const l = document.querySelector(".light"); l.style.background = `url("${shot}") center / 100% 100%`; l.classList.add("shot"); } } catch (e) { /* 옛 배경 */ }
   async function start() {
     if (gone) return;
-    try { if (await build()) { document.body.classList.add("world"); if (still) document.body.classList.add("flat-glass"); if (bench(1) > 400 && bench(1) > 400 && bench(1) > 400) return quit(); for (let i = 0; i < 4 && (cost = Math.min(bench(1), bench(2), bench(2))) > 20; i++) { scale *= .75; size(); } arrange(); run(); } } catch (e) { document.body.classList.remove("world"); art = null; Report.send(e.message, e.stack); }
+    try { if (await build()) { document.body.classList.add("world"); if (still) document.body.classList.add("flat-glass"); if (bench(1) > 400 && bench(1) > 400 && bench(1) > 400) return quit(); for (let i = 0; i < 4 && (cost = Math.min(bench(1), bench(2))) > 16; i++) { scale *= .8; size(); } arrange(); run(); setTimeout(keep, 3500); } } catch (e) { document.body.classList.remove("world"); art = null; Report.send(e.message, e.stack); }
   }
   addEventListener("resize", () => { if (art && (innerWidth !== W || innerHeight !== H)) size(); arrange(); run(); });
   addEventListener("pace", () => { size(); run(); });

@@ -134,7 +134,6 @@ kbd { font: inherit; font-size: 11px; padding: 2px 8px; border-radius: 7px; back
 
 /* 맡긴 일의 진행 정도 */
 .v-right { min-height: 0; display: flex; flex-direction: column; gap: 16px; }
-.v-right .v-talk { flex: 1 1 160px; }
 .job { flex: 0 1 auto; min-height: 0; max-height: 68%; display: flex; flex-direction: column; gap: 12px; padding: 20px; }
 .job-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .job-top div { min-width: 0; }
@@ -166,7 +165,6 @@ kbd { font: inherit; font-size: 11px; padding: 2px 8px; border-radius: 7px; back
 /* 워룸 */
 body.war-room .rail { display: none; }
 body.war-room { --rail: 0px; --bg: #0d0403; }
-body.war-room #core { opacity: .5; }
 body.war-room .light { opacity: 1; }
 body.war-room .light i:nth-child(2), body.war-room .light i:nth-child(3) { --glow: color-mix(in srgb, #e0321c 24%, transparent); }
 #war { align-items: center; justify-content: center; --accent: var(--gold); }

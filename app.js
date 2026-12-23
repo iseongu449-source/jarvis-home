@@ -2,7 +2,7 @@
 
 const $ = (id) => document.getElementById(id);
 const NAMES = ["today", "voice", "tasks", "log", "lab", "control",      // 앞의 여섯은 왼쪽 막대와 숫자 키 1~6
-  "projects", "memory", "status", "radar", "council", "compare", "war", "link", "study", "plan", "write", "auto", "files", "report", "mission", "know", "space", "brain", "mode", "care", "tidy", "vault"];
+  "projects", "memory", "status", "radar", "council", "compare", "war", "link", "study", "plan", "write", "auto", "files", "report", "mission", "know", "brain", "mode", "care", "tidy", "vault"];
 const LABEL = { idle: "대기 중", listen: "듣는 중", think: "생각 중", speak: "말하는 중" };
 
 /* 열쇠는 주소 # 뒤로 받아 이 창에만 보관 */
@@ -15,7 +15,7 @@ const server = (path) => (window.Remote ? Remote.base : "") + path;
 
 const ME = Math.random().toString(36).slice(2, 12);      // 어느 기기가 화면을 바꿨는지 구별
 let viewed = null;
-let screen = "today", data = null, offset = 0, back = null, backTimer = 0, last = "idle";
+let screen = "today", data = null, offset = 0, last = "idle";
 let core = null;
 /* 입자 코어는 자비스 화면을 처음 열 때 만듦 (홈이 빨리 뜨게) */
 let coreTried = false;
@@ -114,8 +114,9 @@ function toast(text, label, fn) {
 }
 
 function go(name, auto) {
+  if (name === "space") name = "brain";                // 예전 이름으로 부르는 기기
   if (!NAMES.includes(name)) return;
-  if (!auto) back = null;
+  const was = screen;
   screen = name;
   for (const n of NAMES) $(n).hidden = n !== name;
   document.querySelectorAll(".rail [data-go]").forEach((b) => b.toggleAttribute("aria-current", false));
@@ -126,11 +127,12 @@ function go(name, auto) {
   Lab.poll();
   Desk.poll();
   Big.poll();
-  Space.poll();
   Care.poll();
   Brain.poll();
   Orbit.run();
   Aura.poll();
+  Nerve.move(name, was);
+  Hand.moved(name);
   if (name === "voice" || name === "war") {
     wakeCore();
     if (!ticking) audioTick();
@@ -303,7 +305,7 @@ function render() {
       ["네트워크", netScore(st.net), netText(st.net)]]);
     renderTalk(st.talk);
     const mid = $("v-mid").getBoundingClientRect();
-    if (core) { const a = document.querySelector(".voice-top").getBoundingClientRect().bottom, b = $("command").getBoundingClientRect().top; b - a > 60 ? core.setStage(mid.left + mid.width / 2, mid.width, (a + b) / 2, b - a) : core.setStage(mid.left + mid.width / 2, mid.width); }      // 단추 줄과 입력 칸 사이의 빈자리에
+    if (core) { const a = document.querySelector(".voice-top").getBoundingClientRect().bottom, b = Math.min($("v-talk").getBoundingClientRect().top, $("command").getBoundingClientRect().top); b - a > 60 ? core.setStage(mid.left + mid.width / 2, mid.width, (a + b) / 2, b - a) : core.setStage(mid.left + mid.width / 2, mid.width); }      // 단추 줄과 입력 칸 사이의 빈자리에
   }
 }
 
@@ -421,7 +423,8 @@ function renderJob(job) {
 
 function renderTalk(talk) {
   $("talk-clear").hidden = !talk.length;
-  if (!changed("talk", talk)) return;
+  const v = data.voice_state, live = v.state === "listen" ? v.me || "" : "";      // 말하는 동안 받아 적은 것
+  if (!changed("talk", [talk, live])) return;
   const log = $("talk-log");
   log.replaceChildren(...talk.map((m) => {
     const li = el("li", m.who === "me" ? "me" : "jarvis", m.text);
@@ -429,6 +432,7 @@ function renderTalk(talk) {
     return li;
   }));
   if (!talk.length) log.append(el("li", "empty", "아직 나눈 대화가 없어요. 자비스를 켜 둔 동안의 대화만 보여요."));
+  if (live) { const li = el("li", "live", live); li.setAttribute("aria-live", "off"); log.append(li); }
   log.scrollTop = log.scrollHeight;
 }
 
@@ -624,7 +628,7 @@ for (const n of ["pointerup", "pointercancel", "blur"]) addEventListener(n, () =
 /* ---------- 소리 → 입자 ---------- */
 let mic = null, micWant = localStorage.getItem("mic") !== "0";
 
-const hearing = () => screen === "voice" || screen === "today" && data && data.voice_state.state === "listen";      // 메인 화면에서는 듣는 동안만
+const hearing = () => screen === "voice" || data && data.voice_state.state === "listen";      // 다른 화면에서는 듣는 동안만
 async function startMic() {
   if (mic || !hearing()) return;
   mic = {};                                            // 두 번 열리지 않게 먼저 표시
@@ -722,19 +726,15 @@ function receive(got) {
     if (v && v.n !== viewed) {
       const follow = v.by !== ME && (viewed === null ? got.now - v.t < 20 : v.linked || v.by === "jarvis");
       viewed = v.n;
-      if (follow && v.screen && v.screen !== screen) { back = null; go(v.screen, true); if (v.by === "jarvis") Aura.sweep(); }      // 말로 연 화면은 대화가 끝나도 그대로 둠
+      if (follow && v.screen && v.screen !== screen) { go(v.screen, true); if (v.by === "jarvis") Aura.sweep(); }      // 말로 연 화면은 대화가 끝나도 그대로 둠
       if (follow && v.fly && screen === "brain") Brain.command(v.fly);
+      if (follow && v.by === "jarvis" && v.do) Hand.run(v.do);
     }
     if (got.lan) Lab.talk(got.status.talk);
     offset = data.now - Date.now() / 1000;
     const s = data.voice_state.state;
-    if (s !== "idle" && last === "idle" && !["voice", "brain", "today"].includes(screen)) { back = screen; go("voice", true); }
-    if (s !== "idle") clearTimeout(backTimer);
-    else if (last !== "idle" && back) {             // 대화 때문에 넘어온 것이면 잠시 뒤 돌아감
-      const to = back;
-      backTimer = setTimeout(() => back === to && go(to), 8000);
-    }
-    if (screen === "today" && s !== last && !window.Remote) s === "listen" ? autoMic() : stopMic();
+    if (s === "listen" && last !== "listen") Hand.tell();
+    if (!["voice", "war"].includes(screen) && s !== last && !window.Remote) s === "listen" ? autoMic() : stopMic();
     last = s;
     Aura.poll();
     render();
@@ -805,10 +805,12 @@ else if (Lab.FAR) $("lost").textContent = "PC 와 연결이 끊겼어요. PC 홈
 go("today");
 window.JarvisOpen = (to) => {        // 안드로이드 앱의 위젯 버튼에서 바로 갈 곳
   if (to === "ask") { go("voice"); setTimeout(() => $("text").focus(), 80); }
-  else if (NAMES.includes(to)) go(to);
+  else if (NAMES.includes(to) || to === "space") go(to);
 };
 if (window.JarvisApp) JarvisOpen(JarvisApp.want());
 poll();
 setInterval(render, 5000);
+/* 홈이 뜬 뒤 한가할 때 다음 화면의 그림을 미리 준비: 처음 열 때 기다리지 않게 */
+if (!window.Remote) { setTimeout(() => { wakeCore(); core && core.warm(); }, 2500); setTimeout(() => Brain.warm(), 5000); }
 };
 addEventListener("DOMContentLoaded", () => window.Remote ? Remote.start(begin) : begin());

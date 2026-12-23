@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>자비스 홈</title>
 <link rel="icon" type="image/png" sizes="256x256" href="./icon.png">
-<link rel="stylesheet" href="./app.css?v=3ef15518">
-<link rel="stylesheet" href="./lab.css?v=3ef15518">
-<link rel="stylesheet" href="./desk.css?v=3ef15518">
-<link rel="stylesheet" href="./big.css?v=3ef15518">
-<link rel="stylesheet" href="./care.css?v=3ef15518">
+<link rel="stylesheet" href="./app.css?v=5ae7259d">
+<link rel="stylesheet" href="./lab.css?v=5ae7259d">
+<link rel="stylesheet" href="./desk.css?v=5ae7259d">
+<link rel="stylesheet" href="./big.css?v=5ae7259d">
+<link rel="stylesheet" href="./care.css?v=5ae7259d">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://ntfy.sh https://*.trycloudflare.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -90,10 +90,10 @@
 
 <div class="light" aria-hidden="true"><i></i><i></i><i></i></div>
 <canvas id="world" aria-hidden="true"></canvas>
-<canvas id="core" aria-hidden="true"></canvas>
 <canvas id="core2" aria-hidden="true"></canvas>
 
 <div id="aura" hidden><i class="aura-edge" aria-hidden="true"></i><canvas id="aura-wave" aria-hidden="true"></canvas><button type="button" class="aura-say glass" id="aura-say"><b id="aura-state" role="status"></b><span id="aura-text"></span></button></div>
+<canvas id="nerve" aria-hidden="true"></canvas>
 <i id="sweep" aria-hidden="true" hidden></i>
 
 <div id="gate" class="gate" hidden><div class="glass card"><img src="./icon-192.png" alt="" width="72" height="72">
@@ -167,6 +167,10 @@
         <p class="hint" id="v-hint"></p>
         <div class="looks" id="looks" role="group" aria-label="자비스의 모습"></div>
       </div>
+      <aside class="glass card v-talk" id="v-talk" aria-label="대화">
+        <div class="title"><h2>대화</h2><button class="link" data-action="talkClear" id="talk-clear">비우기</button></div>
+        <ol class="talk-log" id="talk-log" aria-live="polite"></ol>
+      </aside>
       <form class="command glass" id="command">
         <button type="button" class="round" id="wake" data-action="wake" aria-pressed="true"><svg class="ic"><use id="wake-icon" href="#i-ear"/></svg></button>
         <input id="text" maxlength="500" autocomplete="off" aria-label="자비스에게 명령" placeholder="명령 입력">
@@ -183,10 +187,6 @@
         <p class="job-now" id="job-now"></p>
         <ol class="job-log" id="job-log" aria-label="지나온 일"></ol>
       </article>
-      <aside class="glass card v-talk" aria-label="대화">
-        <div class="title"><h2>대화</h2><button class="link" data-action="talkClear" id="talk-clear">비우기</button></div>
-        <ol class="talk-log" id="talk-log" aria-live="polite"></ol>
-      </aside>
     </div>
   </section>
 
@@ -314,25 +314,16 @@
     <div class="stack" id="write-body" aria-live="polite"></div>
   </section>
 
-  <section id="space" aria-label="은하" hidden>
-    <canvas id="galaxy" aria-hidden="true"></canvas>
-    <canvas id="galaxy-top" tabindex="0" role="application" aria-label="내 문서와 자비스 기능의 3차원 우주 지도. 화살표로 돌리고 더하기 빼기로 다가가요. 옆 목록에서도 고를 수 있어요"></canvas>
-    <div class="space-top"><header><div><p class="eyebrow" id="space-sum"></p><h1>은하</h1></div></header>
-      <form class="ask glass" id="space-form"><svg class="ic"><use href="#i-search"/></svg><input id="space-find" maxlength="300" autocomplete="off" aria-label="별을 찾거나 묻기" placeholder="낱말로 찾거나, 문서에 물어보기"><output id="space-found"></output><button type="button" class="talk" id="space-ask">묻기</button></form>
-      <div class="row2 where" id="space-where" role="group" aria-label="갈 곳"><button class="chip" data-place="all" aria-pressed="true">우주 지도</button><button class="chip" data-place="docs" aria-pressed="false">문서</button><button class="chip" data-place="jarvis" aria-pressed="false">자비스 기능</button><button class="chip" data-place="mine" aria-pressed="false">나의 하루</button></div>
-      <div class="row2 extra"><button class="chip" id="space-star" aria-pressed="false">별표만</button><button class="chip" id="space-spin" aria-pressed="true">저절로 돌기</button><button class="chip" id="space-again">별자리 새로 짓기</button></div></div>
-    <div class="space-low"><div class="space-tray glass" id="space-tray" aria-label="담은 문서" hidden></div>
-      <div class="space-time glass" id="space-time" hidden><button class="chip" id="space-play" aria-pressed="false">시간 여행</button><div class="ages"><div id="space-ages" aria-hidden="true"></div><input type="range" id="space-when" min="0" max="1000" value="1000" aria-label="이때까지의 문서만 보기"></div><output id="space-date"></output></div></div>
-    <aside class="glass space-info" id="space-info" aria-label="별 설명" hidden></aside>
-  </section>
-
   <section id="brain" aria-label="뉴런 은하" hidden>
     <canvas id="brain-gl" aria-hidden="true"></canvas>
     <canvas id="brain-top" tabindex="0" role="application" aria-label="기억과 기록, 지식이 이어진 3차원 신경망. 화살표로 돌리고 더하기 빼기로 다가가요. 옆 목록에서도 고를 수 있어요"></canvas>
     <div class="space-top"><header><div><p class="eyebrow" id="brain-sum"></p><h1>뉴런 은하</h1></div></header>
       <form class="ask glass" id="brain-form"><svg class="ic"><use href="#i-search"/></svg><input id="brain-text" maxlength="300" autocomplete="off" aria-label="찾거나 시키기" placeholder="“전체 맵”, 주제 이름, 찾을 말"><button type="button" class="round" data-action="voice" aria-label="말하기" title="말하기"><svg class="ic"><use href="#i-mic"/></svg></button><button type="button" class="talk" id="brain-ask">묻기</button></form>
-      <div class="row2 where" id="brain-quick"><button class="chip" data-say="전체 맵">전체 맵</button><button class="chip" data-say="은하 보기">은하 보기</button><button class="chip" data-say="기억">기억</button><button class="chip" data-say="기록">기록</button><button class="chip" data-say="코어">코어</button></div>
+      <div class="row2 where" id="brain-quick"><button class="chip" data-say="전체 맵">전체 맵</button><button class="chip" data-say="문서">문서</button><button class="chip" data-say="자비스 기능">기능</button><button class="chip" data-say="나의 하루">나의 하루</button><button class="chip" data-say="코어">코어</button></div>
+      <div class="row2 extra"><button class="chip" id="space-star">별표만</button><button class="chip" id="space-found">오늘의 발견</button><button class="chip" id="space-again">갈래 새로 짓기</button></div>
       <p class="brain-state" id="brain-state" role="status" hidden></p></div>
+    <div class="space-low"><div class="space-tray glass" id="space-tray" aria-label="담은 문서" hidden></div>
+      <div class="space-time glass" id="space-time" hidden><button class="chip" id="space-play" aria-pressed="false">시간 여행</button><div class="ages"><div id="space-ages" aria-hidden="true"></div><input type="range" id="space-when" min="0" max="1000" value="1000" aria-label="이때까지의 문서만 보기"></div><output id="space-date"></output></div></div>
     <aside class="glass space-info" id="brain-info" aria-label="고른 것의 내용" hidden></aside>
   </section>
 
@@ -490,22 +481,20 @@
     </div>
   </form>
 </dialog>
-<script src="./crypto.js?v=3ef15518"></script>
-<script src="./phone.js?v=3ef15518"></script>
-<script src="./lib.js?v=3ef15518"></script>
-<script src="./core.js?v=3ef15518"></script>
-<script src="./gl.js?v=3ef15518"></script>
-<script src="./cores.js?v=3ef15518"></script>
-<script src="./todo.js?v=3ef15518"></script>
-<script src="./app.js?v=3ef15518"></script>
-<script src="./lab.js?v=3ef15518"></script>
-<script src="./desk.js?v=3ef15518"></script>
-<script src="./big.js?v=3ef15518"></script>
-<script src="./orbit.js?v=3ef15518"></script>
-<script src="./aura.js?v=3ef15518"></script>
-<script src="./galaxy.js?v=3ef15518"></script>
-<script src="./space.js?v=3ef15518"></script>
-<script src="./brain.js?v=3ef15518"></script>
-<script src="./care.js?v=3ef15518"></script>
+<script src="./crypto.js?v=5ae7259d"></script>
+<script src="./phone.js?v=5ae7259d"></script>
+<script src="./lib.js?v=5ae7259d"></script>
+<script src="./gl.js?v=5ae7259d"></script>
+<script src="./cores.js?v=5ae7259d"></script>
+<script src="./todo.js?v=5ae7259d"></script>
+<script src="./app.js?v=5ae7259d"></script>
+<script src="./lab.js?v=5ae7259d"></script>
+<script src="./desk.js?v=5ae7259d"></script>
+<script src="./big.js?v=5ae7259d"></script>
+<script src="./orbit.js?v=5ae7259d"></script>
+<script src="./aura.js?v=5ae7259d"></script>
+<script src="./hand.js?v=5ae7259d"></script>
+<script src="./brain.js?v=5ae7259d"></script>
+<script src="./care.js?v=5ae7259d"></script>
 </body>
 </html>

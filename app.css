@@ -39,8 +39,6 @@ ul, ol { list-style: none; }
 @keyframes drift { to { transform: translate(6vw, 4vh) scale(1.08); } }
 body.on-voice .light { opacity: .35; }
 
-#core { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .6s; pointer-events: none; }
-body.on-voice #core { opacity: 1; }
 
 /* 유리 */
 .glass {
@@ -94,11 +92,16 @@ h2 { font-size: 17px; font-weight: 600; }
 .more, .empty { color: var(--dim); font-size: 14px; padding: 12px 0; }
 
 /* 자비스 */
-#voice { display: grid; grid-template-columns: 236px minmax(0, 1fr) 316px; gap: 20px; overflow: hidden; }
+#voice { display: grid; grid-template-columns: 236px minmax(0, 1fr) 236px; gap: 20px; overflow: hidden; }
 .v-side, .v-talk { min-height: 0; display: flex; flex-direction: column; }
 .v-side { align-self: start; gap: 12px; max-height: 100%; }
 .v-side .link { align-self: flex-start; margin-left: -8px; }
-.v-mid { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+.v-mid { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 14px; }
+.v-mid .v-talk { width: min(820px, 100%); height: clamp(170px, 31vh, 340px); flex: none; margin-top: auto; padding: 14px 20px 16px; }
+.talk-log li.live { align-self: flex-end; background: rgba(80, 200, 255, .14); border: 1px solid rgba(110, 215, 255, .45); border-bottom-right-radius: 6px; color: #e9f8ff; }
+.talk-log li.live::after { content: ""; display: inline-block; width: 2px; height: 1em; margin-left: 4px; vertical-align: -2px; background: #7fd4ff; animation: caret 1s steps(2) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+.handed { outline: 2px solid #7fd4ff !important; outline-offset: 3px; }
 .talk-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.18) transparent; }
 .talk-log li { max-width: 88%; padding: 10px 14px; border-radius: 18px; font-size: 14px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; user-select: text; }
 .talk-log li.me { align-self: flex-end; border-bottom-right-radius: 6px; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--text); margin: 0; }
@@ -352,13 +355,17 @@ button:disabled, input:disabled { opacity: .4; cursor: default; }
 .note .foot span { flex: 1; }
 
 @media (max-width: 1180px) and (min-width: 721px) {
-  #voice { grid-template-columns: minmax(0, 1fr) 280px; }
+  #voice { grid-template-columns: minmax(0, 1fr); }
+  .v-right:has(.job:not([hidden])) { position: absolute; right: var(--pad); top: var(--pad); width: 260px; max-height: 50%; }
   .v-side { display: none; }
   .gauges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 1000px) { .sky { grid-column: 1 / -1; } }
 @media (max-width: 720px) {
-  #voice { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 34vh; }
+  #voice { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .v-mid { justify-content: flex-end; } .v-mid .voice-top { margin-bottom: auto; }
+  .v-mid .v-talk { height: 30vh; order: 3; margin-top: 0; }
+  .v-right { max-height: 24vh; }
   .v-side { display: none; }
   .pair { grid-template-columns: minmax(0, 1fr); }
 }
