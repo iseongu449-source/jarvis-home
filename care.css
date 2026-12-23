@@ -1,0 +1,107 @@
+/* 은하 */
+#space { padding: 0; gap: 0; overflow: hidden; background: #020205; }
+#galaxy, #galaxy-top { position: absolute; inset: 0; width: 100%; height: 100%; }
+#galaxy-top { touch-action: none; cursor: grab; outline: 0; }
+#galaxy-top:active { cursor: grabbing; }
+#galaxy-top:focus-visible { box-shadow: inset 0 0 0 2px var(--gold); }
+#space .glass { background: linear-gradient(165deg, rgba(34, 34, 42, .62), rgba(12, 12, 18, .72)); backdrop-filter: blur(18px) saturate(130%); border-color: rgba(255, 255, 255, .09); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 -1px 0 rgba(0, 0, 0, .4), 0 18px 50px rgba(0, 0, 0, .5); }
+.space-top { position: absolute; left: var(--pad); top: var(--pad); display: flex; flex-direction: column; gap: 14px; pointer-events: none; width: min(440px, calc(100% - 2 * var(--pad))); }
+.space-top .ask, .space-top button { pointer-events: auto; }
+.space-top h1, .space-top .eyebrow { text-shadow: 0 2px 16px #000; }
+.space-top .ask output { color: var(--dim); font-size: 13px; white-space: nowrap; }
+.space-top .chip { background: rgba(24, 24, 30, .72); }
+.space-top .chip[aria-pressed="true"], .space-time .chip[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 24%, rgba(24, 24, 30, .8)); }
+.space-info { border-radius: 26px; position: absolute; right: var(--pad); top: var(--pad); bottom: var(--pad); width: min(350px, 32vw); padding: 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.18) transparent; }
+.space-info > * { flex: none; }
+.space-info h2 { font-size: 20px; line-height: 1.4; overflow-wrap: anywhere; }
+.space-info h3 { font-size: 13px; color: var(--dim); font-weight: 500; margin-top: 6px; }
+.space-info p { line-height: 1.6; overflow-wrap: anywhere; }
+.space-info .answer { white-space: pre-line; user-select: text; font-size: 15px; line-height: 1.7; }
+.space-info .why { color: var(--dim); font-size: 12px; padding: 5px 4px 5px 24px; }
+.space-info .link { align-self: flex-start; padding: 6px 0; }
+.space-info .row2 { flex-wrap: wrap; gap: 8px; justify-content: flex-start; }
+.space-info textarea { width: 100%; resize: vertical; min-height: 58px; }
+.constellations { display: flex; flex-direction: column; }
+.constellations button { display: flex; align-items: center; gap: 11px; text-align: left; padding: 9px 4px; border-bottom: 1px solid rgba(255, 255, 255, .07); font-size: 14px; line-height: 1.4; min-height: 40px; }
+.constellations button span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.constellations button:hover { background: rgba(255,255,255,.05); }
+.constellations i { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: inset -2px -2px 3px rgba(0, 0, 0, .45), 0 0 7px rgba(255, 255, 255, .22); }
+.constellations small { color: var(--dim); flex: none; font-size: 12px; max-width: 40%; text-align: right; }
+.space-low { position: absolute; left: var(--pad); bottom: var(--pad); width: min(620px, calc(100% - min(350px, 32vw) - 3 * var(--pad))); display: flex; flex-direction: column; gap: 10px; }
+.space-tray { border-radius: 22px; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; }
+.space-tray .acts { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; justify-content: flex-start; }
+.space-time { border-radius: 22px; padding: 10px 18px 10px 12px; display: flex; align-items: center; gap: 14px; }
+.space-time .chip { flex: none; }
+.space-time output { flex: none; min-width: 148px; font-size: 13px; color: var(--dim); text-align: right; font-variant-numeric: tabular-nums; }
+.ages { position: relative; flex: 1; min-width: 60px; height: 40px; }
+.ages > div { position: absolute; inset: 0 7px 14px; display: flex; align-items: flex-end; gap: 2px; }
+.ages i { flex: 1; border-radius: 2px 2px 0 0; background: rgba(255, 255, 255, .13); }
+.ages i.on { background: rgba(255, 214, 150, .62); }
+.ages input { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 22px; margin: 0; accent-color: #e9c48a; }
+@media (max-width: 720px) {
+  .space-top { left: 16px; right: 16px; top: 16px; width: auto; gap: 10px; }
+  #space-form { flex-wrap: nowrap; border-radius: 999px; padding: 5px 5px 5px 16px; }
+  .space-info { left: 12px; right: 12px; top: auto; bottom: 84px; width: auto; max-height: 36%; padding: 16px 18px; }
+  .space-low { left: 12px; right: 12px; bottom: 12px; width: auto; flex-direction: column-reverse; }
+  .space-time output { min-width: 0; max-width: 96px; font-size: 11px; }
+  .space-tray { position: absolute; left: 0; right: 0; bottom: calc(42vh + 60px); }
+}
+
+/* 자동화 작업실 · 상황 모드 */
+.flow-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; font-size: 14px; }
+.flow-steps span { padding: 6px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.05); overflow-wrap: anywhere; }
+.flow-steps .when { background: color-mix(in srgb, var(--accent) 20%, transparent); border-color: transparent; }
+.flow-steps .only { border-style: dashed; }
+.flow-steps i { color: var(--dim); font-style: normal; }
+.flow { padding: 16px 0; border-bottom: 1px solid var(--line); }
+.flow:last-child { border-bottom: 0; }
+.flow .title { align-items: center; }
+.flow .title b { font-size: 16px; }
+.modes4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(430px, 100%), 1fr)); gap: 16px; flex: none; }
+.modes4 article { display: flex; flex-direction: column; gap: 14px; }
+.modes4 article.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.modes4 h2 { font-size: 22px; margin: 0; }
+.modes4 label { display: grid; grid-template-columns: 56px 1fr 34px; align-items: center; gap: 10px; font-size: 14px; color: var(--dim); }
+.modes4 input[type="range"] { width: 100%; min-width: 60px; accent-color: var(--accent); height: 30px; }
+.modes4 .times { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; color: var(--dim); }
+.modes4 .times input { flex: 1 1 100px; }
+
+/* 최적화 센터 · 스마트 정리 · 타임머신 */
+.care-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 14px; flex: none; }
+.care-grid article { padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
+.care-grid p { color: var(--dim); font-size: 13px; line-height: 1.5; }
+.care-grid strong { font-size: 30px; font-weight: 300; font-variant-numeric: tabular-nums; }
+.care-grid .chip { align-self: flex-start; margin-top: auto; }
+.pickers { max-height: 420px; overflow-y: auto; scrollbar-width: thin; }
+.pickers label { display: flex; align-items: center; gap: 12px; padding: 9px 4px; border-bottom: 1px solid var(--line); font-size: 14px; cursor: pointer; }
+.pickers input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+.pickers span { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.45; }
+.pickers small { display: block; color: var(--dim); font-size: 12px; }
+.pickers em { font-style: normal; color: var(--dim); font-size: 13px; flex: none; font-variant-numeric: tabular-nums; }
+.spark { width: 100%; height: 120px; display: block; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--dim); font-size: 13px; margin-top: 8px; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 7px; vertical-align: middle; }
+.dest { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; }
+.dest h3 { font-size: 15px; display: flex; gap: 10px; align-items: baseline; }
+.dest h3 small { color: var(--dim); font-weight: 400; }
+.times-list { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0 14px; }
+.sticky { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 0 2px; }
+
+/* 홈의 풍경과 유리 (orbit.js): 유리는 캔버스가 그리므로 카드 자체는 투명하게 둠 */
+#world { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+body.world #world { opacity: 1; transition: opacity .9s; }
+body.world .light { display: none; }
+body.world:not(.flat-glass) #today .glass, body.world:not(.flat-glass) > .rail.glass { background: none; backdrop-filter: none; border-color: transparent; box-shadow: none; }
+body.world:not(.flat-glass) #today .glass { will-change: transform; }
+body.world #today h1, body.world #today .eyebrow, body.world #today .clock, body.world #today .weather { text-shadow: 0 1px 2px rgba(0, 0, 0, .55), 0 3px 26px rgba(0, 0, 0, .6); }
+body.world #today .eyebrow, body.world #today .weather { color: #dcd7cf; }
+body.world #today .dday, body.world #today .ddays > .chip { background: rgba(14, 14, 20, .62); }
+body.world:not(.flat-glass) .today-grid > .card > .title, body.world:not(.flat-glass) .sky-now { cursor: grab; }
+body.world .row { border-color: rgba(255, 255, 255, .085); }
+body.carrying, body.carrying * { cursor: grabbing !important; }
+body.turning { cursor: grabbing; }
+/* 풍경이 밝을 때도 글자가 읽히게: 캔버스 유리가 아닌 곳(폰, 다른 화면)은 어두운 유리 */
+body.world .glass { background: linear-gradient(165deg, rgba(34, 35, 44, .60), rgba(14, 15, 21, .70)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .13), inset 0 -1px 0 rgba(0, 0, 0, .35), 0 18px 46px rgba(0, 0, 0, .38); }
+.dest summary { cursor: pointer; padding: 6px 0; }
+.dest summary h3 { display: inline-flex; margin-left: 4px; }
+#space .eyebrow { color: #ddd8cf; }

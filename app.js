@@ -2,7 +2,7 @@
 
 const $ = (id) => document.getElementById(id);
 const NAMES = ["today", "voice", "tasks", "log", "lab", "control",      // 앞의 여섯은 왼쪽 막대와 숫자 키 1~6
-  "projects", "memory", "status", "radar", "council", "compare", "war", "link", "study", "plan", "write", "auto", "files", "report", "mission", "know"];
+  "projects", "memory", "status", "radar", "council", "compare", "war", "link", "study", "plan", "write", "auto", "files", "report", "mission", "know", "space", "mode", "care", "tidy", "vault"];
 const LABEL = { idle: "대기 중", listen: "듣는 중", think: "생각 중", speak: "말하는 중" };
 
 /* 열쇠는 주소 # 뒤로 받아 이 창에만 보관 */
@@ -117,6 +117,9 @@ function go(name, auto) {
   Lab.poll();
   Desk.poll();
   Big.poll();
+  Space.poll();
+  Care.poll();
+  Orbit.run();
   if (name === "voice" || name === "war") {
     core && core.start();
     name === "voice" ? autoMic() : stopMic();
@@ -209,6 +212,7 @@ function render() {
         unread ? "할 일을 읽는 중이에요…" : "남은 일이 없어요");
     }
     renderSky(data.weather);
+    Orbit.weather(data.weather);
     renderDeck(data.pc);
     renderDdays(data.ddays || []);
     const going = (data.claude || []).filter((c) => c.state !== "done");

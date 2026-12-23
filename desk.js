@@ -1,10 +1,10 @@
 "use strict";
-/* 공부방 · 주간 계획 · 글 작업대 · 자동화 · 파일 찾기 · 주간 리포트 (PC 쪽은 jarvis_desk.py).
+/* 공부방 · 주간 계획 · 글 작업대 · 파일 찾기 · 주간 리포트 (PC 쪽은 jarvis_desk.py).
    app.js 의 $, el, icon, api, toast, go, changed, option, NAMES 를 씀. 밖에서 온 글은 textContent 로만 넣음. */
 const Desk = (() => {
-  const SCREENS = ["study", "plan", "write", "auto", "files", "report"], DAYS = ["월", "화", "수", "목", "금", "토", "일"];
+  const SCREENS = ["study", "plan", "write", "files", "report"], DAYS = ["월", "화", "수", "목", "금", "토", "일"];
   const MODES = [["en", "영어로"], ["ko", "한국어로"], ["polish", "다듬기"], ["short", "요약"], ["easy", "쉽게 설명"]];
-  let state = null, timer = 0, weekData = null, deck = "", tab = "cards", flipped = false, answers = {}, mode = "en", days = new Set([0, 1, 2, 3, 4]), found = null, looking = false;
+  let state = null, timer = 0, weekData = null, deck = "", tab = "cards", flipped = false, answers = {}, mode = "en", found = null, looking = false;
 
   const button = (cls, text, fn) => { const b = el("button", cls, text); b.type = "button"; b.addEventListener("click", fn); return b; };
   const say = (e, text) => toast(e.detail || text);
@@ -27,7 +27,7 @@ const Desk = (() => {
   }
   document.addEventListener("visibilitychange", poll);
 
-  function render() { if (state) ({ study, plan, write, auto, files, report })[screen]?.(); }
+  function render() { if (state) ({ study, plan, write, files, report })[screen]?.(); }
 
   /* 하는 중·실패를 알리는 한 줄. 끝났으면 null */
   function waiting(kind, text) {
@@ -144,37 +144,6 @@ const Desk = (() => {
   $("write-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     try { await post({ op: "writeNew", mode, text: $("write-text").value }); } catch (err) { say(err, "시작하지 못했어요"); }
-  });
-
-  /* ---------- 자동화 ---------- */
-  const WHEN = { time: (w) => `${w.days.length === 7 ? "매일" : w.days.join() === "0,1,2,3,4" ? "평일" : w.days.join() === "5,6" ? "주말" : w.days.map((d) => DAYS[d]).join("·")} ${w.at}`, battery: (w) => `배터리가 ${w.n}% 로 줄면`, app: (w) => `${w.name} 을(를) 켜면`, dday: (w) => w.n ? `D-day ${w.n}일 전 아침 8시` : "D-day 당일 아침 8시" };
-  $("rule-days").replaceChildren(...DAYS.map((name, n) => {
-    const b = button("chip", name, () => { days.has(n) ? days.delete(n) : days.add(n); b.setAttribute("aria-pressed", days.has(n)); });
-    b.setAttribute("aria-pressed", days.has(n));
-    return b;
-  }));
-  function kind() {
-    const k = $("rule-kind").value;
-    $("rule-time").hidden = $("rule-days").hidden = k !== "time";
-    $("rule-n").hidden = !["battery", "dday"].includes(k);
-    $("rule-app").hidden = k !== "app";
-    if (k === "battery") $("rule-n").value = 20;
-    if (k === "dday") $("rule-n").value = 1;
-  }
-  $("rule-kind").addEventListener("change", kind);
-  kind();
-  function auto() {
-    if (!changed("auto", state.rules)) return;
-    $("rule-list").replaceChildren(...(state.rules.length ? state.rules.map((r) => {
-      const row = option(WHEN[r.when.type](r.when), `“${r.text}”${r.at ? ` · 마지막 ${new Date(r.at * 1000).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : ""}`, r.on, () => post({ op: "ruleSwitch", id: r.id }).catch((e) => say(e, "바꾸지 못했어요")));
-      row.append(button("chip", "지금 해 보기", () => post({ op: "ruleRun", id: r.id }).then(() => toast("자비스에게 시켰어요"), (e) => say(e, "하지 못했어요"))), button("chip danger", "지우기", () => post({ op: "ruleDelete", id: r.id }).catch((e) => say(e, "지우지 못했어요"))));
-      return row;
-    }) : [el("p", "empty", "아직 없어요. 예) 평일 07:00 · “브리핑 해 줘”")]));
-  }
-  $("rule-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const type = $("rule-kind").value, when = type === "time" ? { type, at: $("rule-time").value, days: [...days] } : type === "app" ? { type, name: $("rule-app").value } : { type, n: Math.round(+$("rule-n").value) };
-    try { await post({ op: "ruleAdd", when, text: $("rule-text").value }); $("rule-text").value = ""; toast("자동화를 더했어요"); } catch (err) { say(err, "더하지 못했어요"); }
   });
 
   /* ---------- 파일 찾기 ---------- */

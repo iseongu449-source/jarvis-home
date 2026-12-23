@@ -418,6 +418,7 @@ button:disabled, input:disabled { opacity: .4; cursor: default; }
 .dday button { width: 28px; height: 28px; border-radius: 50%; color: var(--dim); }
 .dday button:hover { color: var(--text); background: rgba(255,255,255,.08); }
 .ddays > .chip { min-height: 40px; }
+@media (max-width: 1400px) { .tools { flex-direction: column; align-items: stretch; } }
 @media (max-width: 720px) {
   .tools { flex-direction: column; align-items: stretch; }
   .ddays { flex-wrap: wrap; }
