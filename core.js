@@ -57,11 +57,11 @@ window.JarvisCore = function (canvas) {
       vec2 d = xy - mouse;
       float len = max(length(d), 1.0), near = max(0.0, 1.0 - len / (scale * .5));
       vec2 away = d / len;
-      f += (away * 4.5 + vec2(-away.y, away.x) * 4.0 + mvel / scale * 2.0) * near * near * mpow;
+      f += (away * 2.0 + vec2(-away.y, away.x) * 1.8 + mvel / scale * .9) * near * near * mpow;
       if (shockAge < .9) {
         vec2 s = xy - shockAt;
         float l = max(length(s), 1.0), ring = shockAge * scale * 2.4;
-        f += s / l * exp(-pow((l - ring) / (scale * .1), 2.0)) * (1.0 - shockAge / .9) * 22.0;
+        f += s / l * exp(-pow((l - ring) / (scale * .1), 2.0)) * (1.0 - shockAge / .9) * 11.0;
       }
       vec3 v = vec3(f.x, f.y * cos(b), -f.y * sin(b));
       return vec3(v.x * cos(a) - v.z * sin(a), v.y, v.x * sin(a) + v.z * cos(a));
@@ -114,8 +114,8 @@ window.JarvisCore = function (canvas) {
       float layer = seed.z < .55 ? 0.0 : seed.z < .91 ? 1.0 : 2.0;
       float base = layer == 0.0 ? 1.0 : layer == 1.0 ? 1.55 : 2.5;
       soft = 1.0 - near;                                                 // 멀수록 흐리게
-      gl_PointSize = pixel * base * persp * (1.0 + soft * soft * 1.6);
-      float alpha = (layer == 0.0 ? .16 : layer == 1.0 ? .30 : .75) * (.3 + .9 * near * near);
+      gl_PointSize = pixel * base * persp;
+      float alpha = (layer == 0.0 ? .34 : layer == 1.0 ? .50 : 1.0) * (.10 + 1.15 * near * near);
       float speed = clamp(length(vel) * 1.8, 0.0, 1.0);
       float twinkle = .82 + .18 * sin(time * (1.5 + seed.y * 4.0) + seed.w * 40.0);
       twinkle += high * step(.93, seed.y) * 2.2;                         // 높은 소리에 일부가 반짝임
@@ -128,7 +128,7 @@ window.JarvisCore = function (canvas) {
     in vec4 color; in float soft; out vec4 o;
     void main() {
       float d = length(gl_PointCoord - .5) * 2.0;
-      float a = smoothstep(1.0, mix(.45, .0, soft), d) * color.a;
+      float a = smoothstep(1.0, .45, d) * color.a;
       o = vec4(color.rgb * a, a);
     }`);
 
@@ -144,10 +144,10 @@ window.JarvisCore = function (canvas) {
     }`);
   const compose = program(QUAD, `uniform sampler2D tex, glow; uniform float halo, aspect, scaleY; uniform vec2 mid; uniform vec3 glowTone; in vec2 uv; out vec4 o;
     void main() {
-      vec3 c = texture(tex, uv).rgb + texture(glow, uv).rgb * 1.05;
+      vec3 c = texture(tex, uv).rgb + texture(glow, uv).rgb * .10;
       vec2 d = (uv - mid) * vec2(aspect, 1.0) / scaleY;
-      c += glowTone * exp(-dot(d, d) * 9.0) * halo;           // 한가운데 은은한 빛
-      c = 1.0 - exp(-c * 1.25);
+      c += glowTone * exp(-dot(d, d) * 90.0) * halo;           // 한가운데 은은한 빛
+      c = 1.0 - exp(-c * 3.4); c *= smoothstep(.03, .26, max(c.r, max(c.g, c.b)));      // 옅은 안개는 검정으로
       float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) / 255.0;   // 띠 현상 방지
       c = max(c + n - .5 / 255.0, 0.0);
       o = vec4(c, clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0));
@@ -193,7 +193,7 @@ window.JarvisCore = function (canvas) {
     return { tex, fbo, w, h };
   }
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 1.75);            // 4K 에서도 60fps 를 지키도록 상한
+    dpr = Math.min(window.devicePixelRatio || 1, 2);            // 4K 에서도 60fps 를 지키도록 상한
     const w = Math.max(2, Math.round(canvas.clientWidth * dpr)), h = Math.max(2, Math.round(canvas.clientHeight * dpr));
     const rail = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--rail")) || 0;
     centerX = stage ? stage.x * dpr : w / 2 + rail * dpr / 2;
@@ -315,13 +315,13 @@ window.JarvisCore = function (canvas) {
     cur = 1 - cur;
 
     /* 2) 지난 그림을 흐리게 남기고 그 위에 입자를 더함 */
-    pass(fade, trails[1], [["tex", trails[0]]], { keep: Math.exp(-dt * 11), cut: float ? 0 : 1 / 255 });
+    pass(fade, trails[1], [["tex", trails[0]]], { keep: Math.exp(-dt * 19), cut: float ? 0 : 1 / 255 });
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.useProgram(draw.p);
     const d = draw.u;
     gl.uniform1f(d.time, time); gl.uniform1f(d.light, now.light * (1 + .5 * loud) * (float ? .85 : 1));
-    gl.uniform1f(d.scale, scale); gl.uniform1f(d.high, band.high); gl.uniform1f(d.pixel, Math.max(1, scale / 560));
+    gl.uniform1f(d.scale, scale); gl.uniform1f(d.high, band.high); gl.uniform1f(d.pixel, Math.max(1, scale / 470));
     gl.uniform2f(d.size, W, H); gl.uniform2f(d.center, centerX, centerY);
     gl.uniform3fv(d.c1, paint[1]); gl.uniform3fv(d.c2, paint[2]); gl.uniform3fv(d.c3, paint[3]);
     gl.bindVertexArray(sets[cur].vao);

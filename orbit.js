@@ -150,7 +150,7 @@ const Orbit = (() => {
     for (const [e, s] of springs) if (e !== card && !s.held) Object.assign(s, { tx: 0, ty: 0, tk: 1 });
     if (!card || carry) return;
     const s = spring(card), r = card.getBoundingClientRect(), big = r.height > 120;
-    s.tx = ((mouse[0] - r.left) / r.width - .5) * (big ? 7 : 5); s.ty = ((mouse[1] - r.top) / r.height - .5) * (big ? 7 : 4); s.tk = big ? 1.006 : 1.018;
+    s.tx = ((mouse[0] - r.left) / r.width - .5) * (big ? 3 : 2); s.ty = ((mouse[1] - r.top) / r.height - .5) * (big ? 3 : 2); s.tk = big ? 1.002 : 1.006;
   }
   const slots = ["1 / 1 / span 2 / 2", "1 / 2 / 2 / 3", "2 / 2 / 3 / 3"], cards = () => [".focus", ".sky", ".recent"].map((q) => document.querySelector("#today " + q));
   let order = [0, 1, 2];
@@ -165,13 +165,13 @@ const Orbit = (() => {
   if (!still) {
     addEventListener("pointermove", (e) => {
       if (screen !== "today") return;                       // 다른 화면에서는 뒤에 가려져 있으니 다시 그리지 않음
-      mouse = [e.clientX, e.clientY]; touched = performance.now(); lightAim = [e.clientX / W, 1 - e.clientY / H];
+      mouse = [e.clientX, e.clientY]; touched = performance.now(); lightAim = [.7 + (e.clientX / W - .7) * .4, .85 + (.15 - e.clientY / H) * .4];
       if (carry) {
         const s = spring(carry.card); carry.far += Math.abs(e.movementX) + Math.abs(e.movementY);
         if (carry.far > 8) { s.held = true; document.body.classList.add("carrying"); s.tx = e.clientX - carry.x + carry.dx; s.ty = e.clientY - carry.y + carry.dy; s.tk = 1.02;
           const list = cards(), me = list.indexOf(carry.card), at = list.findIndex((c, i) => { if (i === me || c.hidden) return false; const r = c.getBoundingClientRect(), z = spring(c); return mouse[0] > r.left - z.x && mouse[0] < r.right - z.x && mouse[1] > r.top - z.y && mouse[1] < r.bottom - z.y; });
           if (at >= 0 && performance.now() - carry.t > 350) { carry.t = performance.now(); swap(me, at); s.tx = e.clientX - carry.x + carry.dx; s.ty = e.clientY - carry.y + carry.dy; } }
-      } else if (hold) { const dt = Math.max(8, performance.now() - hold.t) / 1000, dx = e.clientX - hold.x, dy = e.clientY - hold.y; hold.far += Math.abs(dx) + Math.abs(dy); turn -= dx * .0016; tip += dy * .0012; turnV = turnV * .5 - dx * .0016 / dt * .5; tipV = tipV * .5 + dy * .0012 / dt * .5; Object.assign(hold, { x: e.clientX, y: e.clientY, t: performance.now() }); }
+      } else if (hold) { const dt = Math.max(8, performance.now() - hold.t) / 1000, dx = e.clientX - hold.x, dy = e.clientY - hold.y; hold.far += Math.abs(dx) + Math.abs(dy); turn -= dx * .0010; tip += dy * .0008; turnV = turnV * .5 - dx * .0010 / dt * .3; tipV = tipV * .5 + dy * .0008 / dt * .3; Object.assign(hold, { x: e.clientX, y: e.clientY, t: performance.now() }); }
       else leanTo(e.target);
       run();
     }, { passive: true });
@@ -179,7 +179,7 @@ const Orbit = (() => {
       if (screen !== "today" || e.button) return;
       touched = performance.now();
       const card = e.target.closest("#today .today-grid > .card"), press = e.target.closest("button, input, a, select");
-      ripples = [...ripples, { x: e.clientX, y: e.clientY, t: performance.now(), k: card || press ? .45 : 1 }].slice(-4); run();
+      ripples = [...ripples, { x: e.clientX, y: e.clientY, t: performance.now(), k: card || press ? .18 : .5 }].slice(-4); run();
       if (card && !press && e.target.closest(".title, .sky-now")) { const s = spring(card); carry = { card, x: e.clientX, y: e.clientY, dx: s.x, dy: s.y, far: 0, t: 0 }; }
       else if (!e.target.closest(".glass, button, input, a, dialog, .dday")) { hold = { x: e.clientX, y: e.clientY, t: performance.now(), far: 0 }; turnV = tipV = 0; document.body.classList.add("turning"); }
     });
@@ -237,5 +237,7 @@ const Orbit = (() => {
   start();
   /* 한 장을 그리는 데 GPU 가 쓰는 시간(ms). 마지막 점을 읽어 와 다 그릴 때까지 기다림 */
   function bench(n = 20) { if (!art) return 0; const px = new Uint8Array(4), t = performance.now(); for (let i = 0; i < n; i++) { draw(performance.now()); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return +((performance.now() - t) / n).toFixed(1); }
-  return { run, bench, weather(w) { coverAim = CLOUD[w && w.sky] ?? .45; arrange(); run(); }, get stats() { return { on: !!art, drawn, scale, cost, order: order.join() }; } };
+  function pulse(x, y, k) { if (still || !art) return; touched = performance.now(); ripples = [...ripples, { x, y, t: touched, k }].slice(-4); run(); }      // 목소리가 커질 때 풍경에 퍼지는 물결
+  function drift(by) { if (still || !art) return; turn += by; touched = performance.now(); run(); }
+  return { run, pulse, drift, bench, weather(w) { coverAim = CLOUD[w && w.sky] ?? .45; arrange(); run(); }, get stats() { return { on: !!art, drawn, scale, cost, order: order.join() }; } };
 })();

@@ -158,3 +158,14 @@ body.war-room #core2 { opacity: .5; }
 @media (max-width: 720px) { #brain-form { flex-wrap: nowrap; border-radius: 999px; padding: 5px 5px 5px 16px; } }
 @media (max-width: 720px) { #brain .space-info { bottom: 12px; max-height: 42%; } #brain .space-info:has(.answer) { max-height: 56%; } }
 @media (min-width: 721px) { .looks { flex-wrap: wrap; overflow: visible; max-width: 660px; } .looks button { font-size: 12.5px; padding: 6px 11px; } }
+body.on-voice.world #world { opacity: .10; }      /* 이펙트 뒤가 탁하지 않게 */
+/* 메인 화면의 음성 효과 */
+#aura { position: fixed; inset: 0; z-index: 2; pointer-events: none; opacity: 0; }
+#aura[hidden], #sweep[hidden] { display: none; }
+#aura-wave { position: absolute; left: 0; bottom: 0; width: 100%; height: 300px; background: linear-gradient(transparent, rgba(2, 4, 9, .90) 58%); }
+.aura-edge { position: absolute; inset: 0; opacity: var(--loud, 0); border: 2px solid transparent; background: linear-gradient(100deg, #ff5a4e, #ffb04a, #48e07c, #33d6ff, #7d6bff, #d65cff) border-box; -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.aura-say { position: absolute; left: 50%; bottom: 176px; transform: translateX(-50%); display: flex; gap: 12px; align-items: baseline; max-width: min(720px, calc(100% - 40px)); padding: 11px 20px; border-radius: 999px; pointer-events: auto; text-align: left; color: var(--text); background: rgba(8, 12, 22, .88); border: 1px solid rgba(110, 200, 255, .35); }
+.aura-say b { flex: none; color: #7fd4ff; font-size: 13px; } .aura-say span { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sweep { position: fixed; z-index: 4; left: 0; right: 0; top: 0; height: 2px; pointer-events: none; background: linear-gradient(90deg, transparent, #33d6ff 20%, #fff 50%, #d65cff 80%, transparent); animation: sweep .75s cubic-bezier(.3, .1, .3, 1) both; }
+@keyframes sweep { from { transform: translateY(0); opacity: 1; } 85% { opacity: 1; } to { transform: translateY(100vh); opacity: 0; } }
+@media (max-width: 720px) { #aura-wave { height: 250px; bottom: 76px; } .aura-say { bottom: 236px; } }

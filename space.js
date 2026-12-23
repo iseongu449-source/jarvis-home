@@ -62,6 +62,7 @@ const Space = (() => {
       one.near.push([w, two]); two.near.push([w, one]);
       ties.push([one, two, w]);
     }
+    for (const h of hubs) h.kin = hubs.filter((o) => o !== h && o.home === h.home).map((o) => [Math.hypot(o.x - h.x, o.y - h.y, o.z - h.z), o]).sort((a, b) => a[0] - b[0]).slice(0, 3).map((x) => x[1]).filter((o) => o.n > h.n || !o.kin || !o.kin.includes(h));
     const find = (s) => s && (s.group ? hubs.find((h) => h.name === s.name) : s.doc ? byId.get(s.id) : stars.find((x) => !x.doc && x.name === s.name)) || null;      // 새 자료에서 같은 별을 다시 찾음
     if (picked && !picked.core && !picked.region) picked = find(picked); over = null; glowing(); tray = tray.map(find).filter(Boolean); route = route && route.map(find).every(Boolean) ? route.map(find) : null;
     if (hits) hits = new Set([...hits].map(find).filter(Boolean));
@@ -159,6 +160,8 @@ const Space = (() => {
     const tie = (a, b, c, k, flow, bend) => { if (m >= 890 || hidden(a) || hidden(b)) return; art.ties.set([a.x, a.y, a.z, b.x, b.y, b.z, c[0] * k, c[1] * k, c[2] * k, flow, bend], m++ * 11); };
     const focus = picked && !picked.group ? picked : over && !over.group ? over : null, near = Math.max(0, Math.min(1, (900 - cam.far) / 500)) * Math.max(0, Math.min(1, (cam.far - 45) / 90));
     for (const [a, b, w] of ties) { const hot = focus === a || focus === b, k = hot ? .3 : Math.min(.07, w * .1) * near * Math.min(a.shown || 0, b.shown || 0); if (k > .002 && !route) tie(a, b, a.hub.c, k, hot ? 1 : 0, a.hub === b.hub ? .3 : 1); }
+    /* 코텍스 형식: 별자리끼리는 축삭, 태양과 행성은 가지돌기로. 자비스가 듣고 생각하고 말하면 신호가 흐름 */
+    const live = voiceNow().state !== "idle"; if (!route && !hits) for (const h of hubs) { const c = h.tint; for (const o of h.kin) tie(h, o, [(c[0] + o.tint[0]) / 2, (c[1] + o.tint[1]) / 2, (c[2] + o.tint[2]) / 2], (live ? .50 : .24) * Math.min(h.shown ?? 1, o.shown ?? 1), live ? 1 : 0, .6); const by = Math.max(0, Math.min(1, (1500 + h.d) / 900)); if (by > .02 && h.d < 0) for (const s of h.items) tie(h, s, c, by * (live ? .22 : .11) * (s.shown || 0), 0, .5); }
     if (route) for (let i = 1; i < route.length; i++) tie(route[i - 1], route[i], [1, .76, .42], .85, 1, 1);
     if (drag && drag.star && drag.target) tie(drag.star, drag.target, [1, .76, .42], .85, 1, 0);
     if (!hits && !route) for (const [r, flat, lean, speed, from] of COMETS) { const w = clock * speed + from, x = CORE.x + Math.cos(w) * r, z = CORE.z + Math.sin(w) * r * flat, y = Math.sin(w) * r * lean * .5, dx = x - CORE.x, dy = y, dz = z - CORE.z, l = Math.hypot(dx, dy, dz) || 1, t = 260 + 90 * Math.sin(w * 3); art.ties.set([x, y, z, x + dx / l * t, y + dy / l * t, z + dz / l * t, .42, .60, .78, 2, 0], m++ * 11); }
@@ -304,9 +307,9 @@ const q = top.width / W, a = plate(p.name, size, 600, p.color, q), b = plate(p.c
       return;
     }
     if (drag.pan) return shift(dx, dy);
-    const k = Math.min(.0055, 3.2 / Math.min(W, H)); aim.yaw -= dx * k; aim.pitch = clampPitch(aim.pitch + dy * k); cam.yaw += (aim.yaw - cam.yaw) * .6; cam.pitch += (aim.pitch - cam.pitch) * .6;
+    const k = Math.min(.0036, 2.1 / Math.min(W, H)); aim.yaw -= dx * k; aim.pitch = clampPitch(aim.pitch + dy * k); cam.yaw += (aim.yaw - cam.yaw) * .6; cam.pitch += (aim.pitch - cam.pitch) * .6;
     const dt = Math.max(8, performance.now() - drag.t) / 1000; drag.t = performance.now();
-    speed.yaw = speed.yaw * .6 - dx * k / dt * .4; speed.pitch = speed.pitch * .6 + dy * k / dt * .4;
+    speed.yaw = speed.yaw * .6 - dx * k / dt * .22; speed.pitch = speed.pitch * .6 + dy * k / dt * .22;
   });
   const up = (e) => {
     if (!pointers.delete(e.pointerId)) return;
@@ -330,7 +333,7 @@ const q = top.width / W, a = plate(p.name, size, 600, p.color, q), b = plate(p.c
     if (to > 4200 && f > 1) { const k = Math.min(1, (to - 4200) / 6000); aim.x += (CORE.x - aim.x) * k; aim.y += (CORE.y - aim.y) * k; aim.z += (CORE.z - aim.z) * k; }
     aim.far = to; wake();
   }
-  top.addEventListener("wheel", (e) => { e.preventDefault(); V && zoom(Math.exp(Math.max(-90, Math.min(90, e.deltaY * (e.deltaMode ? 30 : 1))) * .0021), ...spot(e)); }, { passive: false });
+  top.addEventListener("wheel", (e) => { e.preventDefault(); V && zoom(Math.exp(Math.max(-90, Math.min(90, e.deltaY * (e.deltaMode ? 30 : 1))) * .0014), ...spot(e)); }, { passive: false });
   top.addEventListener("dblclick", (e) => { if (!near(...spot(e))) { select(null); fly(null); } });
   top.addEventListener("keydown", (e) => {
     const step = { ArrowLeft: ["yaw", -.2], ArrowRight: ["yaw", .2], ArrowUp: ["pitch", .14], ArrowDown: ["pitch", -.14] }[e.key];

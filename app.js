@@ -130,6 +130,7 @@ function go(name, auto) {
   Care.poll();
   Brain.poll();
   Orbit.run();
+  Aura.poll();
   if (name === "voice" || name === "war") {
     wakeCore();
     if (!ticking) audioTick();
@@ -623,13 +624,14 @@ for (const n of ["pointerup", "pointercancel", "blur"]) addEventListener(n, () =
 /* ---------- 소리 → 입자 ---------- */
 let mic = null, micWant = localStorage.getItem("mic") !== "0";
 
+const hearing = () => screen === "voice" || screen === "today" && data && data.voice_state.state === "listen";      // 메인 화면에서는 듣는 동안만
 async function startMic() {
-  if (mic || screen !== "voice") return;
+  if (mic || !hearing()) return;
   mic = {};                                            // 두 번 열리지 않게 먼저 표시
   const mine = mic;
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    if (mic !== mine || screen !== "voice") { stream.getTracks().forEach((t) => t.stop()); if (mic === mine) mic = null; return; }
+    if (mic !== mine || !hearing()) { stream.getTracks().forEach((t) => t.stop()); if (mic === mine) mic = null; return; }
     const ctx = new AudioContext(), an = ctx.createAnalyser();
     an.fftSize = 1024;
     an.smoothingTimeConstant = .55;
@@ -664,22 +666,22 @@ function micBands() {
   });
 }
 
+/* 지금 목소리: 말하는 중이면 자비스의 소리, 아니면 마이크 */
+function voiceNow() {
+  const v = data ? data.voice_state : { state: "idle" };
+  if (v.state !== "speak") return { state: v.state, bands: mic && mic.an ? micBands() : [0, 0, 0] };
+  const i = Math.floor((Date.now() / 1000 + offset - v.t) / .05), b = v.bands || [];
+  return { state: i >= b.length ? "idle" : "speak", bands: b[i] || [0, 0, 0] };
+}
+
 let ticking = false;
 function audioTick() {                       // 자비스 화면에 있을 때만 돎
   ticking = !!core && screen === "voice";
   if (!ticking) return;
   requestAnimationFrame(audioTick);
-  const v = data ? data.voice_state : { state: "idle" };
-  let bands = [0, 0, 0];
-  if (v.state === "speak") {
-    const i = Math.floor((Date.now() / 1000 + offset - v.t) / .05);
-    bands = v.bands[i] || bands;
-    core.setState(i >= v.bands.length ? "idle" : "speak");
-  } else {
-    if (mic && mic.an) bands = micBands();
-    core.setState(v.state);
-  }
-  core.setAudio(...bands);
+  const v = voiceNow();
+  core.setState(v.state);
+  core.setAudio(...v.bands);
   const name = LABEL[core.state];
   if ($("v-state").textContent !== name) $("v-state").textContent = name;
 }
@@ -720,19 +722,21 @@ function receive(got) {
     if (v && v.n !== viewed) {
       const follow = v.by !== ME && (viewed === null ? got.now - v.t < 20 : v.linked || v.by === "jarvis");
       viewed = v.n;
-      if (follow && v.screen && v.screen !== screen) { back = null; go(v.screen, true); }      // 말로 연 화면은 대화가 끝나도 그대로 둠
+      if (follow && v.screen && v.screen !== screen) { back = null; go(v.screen, true); if (v.by === "jarvis") Aura.sweep(); }      // 말로 연 화면은 대화가 끝나도 그대로 둠
       if (follow && v.fly && screen === "brain") Brain.command(v.fly);
     }
     if (got.lan) Lab.talk(got.status.talk);
     offset = data.now - Date.now() / 1000;
     const s = data.voice_state.state;
-    if (s !== "idle" && last === "idle" && screen !== "voice" && screen !== "brain") { back = screen; go("voice", true); }
+    if (s !== "idle" && last === "idle" && !["voice", "brain", "today"].includes(screen)) { back = screen; go("voice", true); }
     if (s !== "idle") clearTimeout(backTimer);
     else if (last !== "idle" && back) {             // 대화 때문에 넘어온 것이면 잠시 뒤 돌아감
       const to = back;
       backTimer = setTimeout(() => back === to && go(to), 8000);
     }
+    if (screen === "today" && s !== last && !window.Remote) s === "listen" ? autoMic() : stopMic();
     last = s;
+    Aura.poll();
     render();
 }
 
