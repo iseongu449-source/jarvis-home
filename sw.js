@@ -3,7 +3,7 @@ const NAME = "jarvis-home";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(clients.claim()));
 self.addEventListener("fetch", (e) => {
-  if (e.request.method !== "GET" || !e.request.url.startsWith(self.registration.scope)) return;
+  if (e.request.url.includes("/home.txt") || e.request.method !== "GET" || !e.request.url.startsWith(self.registration.scope)) return;
   e.respondWith((async () => {
     const box = await caches.open(NAME);
     try {

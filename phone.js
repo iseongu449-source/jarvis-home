@@ -40,9 +40,10 @@ window.Remote = (() => {
   }
 
   async function address(key) {
-    const r = await fetch(`${MAIL}${pc.room}-home/json?poll=1&since=latest`, { signal: AbortSignal.timeout(10000) });
-    const line = (await r.text()).trim().split("\n").pop();
-    const got = line && String(JSON.parse(line).message).split(".").map((part) => Box.unseal(Box.unhex(key), "home", part)).find(Boolean);      // 이은 기기마다 한 조각씩
+    const open = (text) => text.trim().split(".").map((part) => Box.unseal(Box.unhex(key), "home", part)).find(Boolean) || null;      // 이은 기기마다 한 조각씩
+    const mail = async () => { const line = (await (await fetch(`${MAIL}${pc.room}-home/json?poll=1&since=latest`, { signal: AbortSignal.timeout(10000) })).text()).trim().split("\n").pop(); return line ? open(String(JSON.parse(line).message)) : null; };
+    const note = async () => { const r = await fetch(`./home.txt?t=${Math.floor(Date.now() / 20000)}`, { cache: "no-store", signal: AbortSignal.timeout(10000) }); return r.ok ? open(await r.text()) : null; };      // ntfy 가 막혔을 때 노트북이 남기는 곳
+    const got = (await Promise.all([mail().catch(() => null), note().catch(() => null)])).filter(Boolean).sort((a, b) => b.t - a.t)[0];
     return got && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(got.url) ? got.url : "";
   }
 
