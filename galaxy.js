@@ -31,6 +31,8 @@ const Galaxy = (canvas, small) => {
     const c = starColor(k);
     stars.set([a, th, y, flat, c[0] * light, c[1] * light, c[2] * light, size, rnd()], i * 9);
   }
+  const mix_ = (d, w) => { const n = d.length / w, t = new Float32Array(w); for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); t.set(d.subarray(i * w, i * w + w)); d.copyWithin(i * w, j * w, j * w + w); d.set(t, j * w); } };
+  mix_(stars, 9);
   const puffs = (n, make) => { const out = new Float32Array(n * 9); for (let i = 0; i < n; i++) out.set(make(i / n), i * 9); return out; };
   const at = (r, th, y) => [Math.cos(th) * r, y, Math.sin(th) * r];
   const gas = puffs(GAS, (n) => {
@@ -44,9 +46,16 @@ const Galaxy = (canvas, small) => {
     const r = 95 + 850 * Math.pow(rnd(), .9), spur = rnd() < .24, w = arm(r) - .19 + (rnd() < .5 ? 0 : Math.PI) + (spur ? rnd() * 1.5 : bell() * .085), d = (spur ? .15 : .32) * (.5 + rnd()) * (1.15 - r / 1200);
     return [...at(r, w, bell() * 4), (spur ? 9 : 13) + rnd() * 34, d * .5, d * .74, d, rnd() * 6.283, Math.floor(rnd() * 4)];
   });
+  mix_(gas, 9); mix_(dust, 9); mix_(pink, 9);
   const sky = new Float32Array((small ? 1800 : 4200) * 7);
   for (let i = 0; i < sky.length / 7; i++) { const z = 2 * rnd() - 1, w = rnd() * 6.283, s = Math.sqrt(1 - z * z), l = .05 + 1.1 * Math.pow(rnd(), 9), c = starColor(3400 + rnd() * 9000); sky.set([s * Math.cos(w), z, s * Math.sin(w), c[0] * l, c[1] * l, c[2] * l, l > .6 ? 1.7 : 1.05], i * 7); }
 
+  /* 지도 둘레를 도는 소행성 띠 */
+  const BELT = small ? 2500 : 7000, belt = new Float32Array(BELT * 9);
+  for (let i = 0; i < BELT; i++) { const c = starColor(4200 + rnd() * 1800), l = .10 + .5 * rnd() ** 6; belt.set([1260 + bell() * 70 + (rnd() < .3 ? 120 : 0), rnd() * 6.283, bell() * 16, 1, c[0] * l, c[1] * l * .92, c[2] * l * .82, 1, rnd()], i * 9); }
+  /* 아주 먼 은하들: 방향, 크기, 색, 기울기 */
+  const FAINT = small ? 16 : 38, faint = new Float32Array(FAINT * 9);
+  for (let i = 0; i < FAINT; i++) { const z = 2 * rnd() - 1, w = rnd() * 6.283, s = Math.sqrt(1 - z * z), c = [[1, .72, .48], [.55, .74, 1], [.86, .62, .92], [.60, .90, .86]][Math.floor(rnd() * 4)]; faint.set([s * Math.cos(w), z, s * Math.sin(w), 90 + 330 * rnd() ** 3, ...c, rnd() * 6.283, .18 + rnd() * .75], i * 9); }
   function buffer(data, sizes, usage = gl.STATIC_DRAW, each = 0) {
     const vao = gl.createVertexArray(), buf = gl.createBuffer(), stride = sizes.reduce((a, b) => a + b) * 4;
     gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data, usage);
@@ -54,34 +63,35 @@ const Galaxy = (canvas, small) => {
     sizes.forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, stride, from); gl.vertexAttribDivisor(i, each); from += n * 4; });
     return { vao, buf };
   }
-  const starsB = buffer(stars, [4, 3, 1, 1]), gasB = buffer(gas, [4, 3, 1, 1]), pinkB = buffer(pink, [4, 3, 1, 1]), dustB = buffer(dust, [4, 3, 1, 1]), skyB = buffer(sky, [3, 3, 1]);
+  const starsB = buffer(stars, [4, 3, 1, 1]), gasB = buffer(gas, [4, 3, 1, 1]), pinkB = buffer(pink, [4, 3, 1, 1]), dustB = buffer(dust, [4, 3, 1, 1]), skyB = buffer(sky, [3, 3, 1]), beltB = buffer(belt, [4, 3, 1, 1]), faintB = buffer(faint, [4, 3, 2], gl.STATIC_DRAW, 1);
+  const mist = new Float32Array(1200 * 9), mistB = buffer(mist.byteLength, [4, 3, 1, 1], gl.DYNAMIC_DRAW); let mists = 0;
   const MOST = 700, bodies = new Float32Array(MOST * 16), bodyB = buffer(bodies.byteLength, [4, 4, 4, 4], gl.DYNAMIC_DRAW, 1), ties = new Float32Array(900 * 11), tieB = buffer(ties.byteLength, [3, 3, 3, 2], gl.DYNAMIC_DRAW, 1);
 
   /* ---------- 셰이더 ---------- */
   const PROJ = `uniform mat4 view; uniform vec2 half_, mid; uniform float focal, dpr;
     vec4 toEye(vec3 v) { float d = -v.z; return vec4(v.xy * focal / half_ + mid * d, (d * (F + N) - 2.0 * F * N) / (F - N), d); }`.replace("vec4 toEye", "const float N = .4, F = 16000.0;\n    vec4 toEye");
-  const ICE = `vec3 ice(vec3 c) { float l = dot(c, vec3(.3, .5, .2)), warm = clamp((c.r - c.b) / max(l, 1e-4), 0.0, 1.0); vec3 cold = mix(vec3(.24, .50, .92), vec3(.80, .95, 1.06), smoothstep(.0, .8, l)) * l * 1.18; return mix(cold, mix(c, vec3(l), .35), .10 + .42 * warm * smoothstep(.12, .9, l)); }`;
+  const RICH = `vec3 rich(vec3 c) { float l = dot(c, vec3(.3, .5, .2)); return max(mix(vec3(l), c, 1.28), 0.0); }`;
   const starP = program(`layout(location=0) in vec4 path; layout(location=1) in vec3 tone; layout(location=2) in float size; layout(location=3) in float id; ${PROJ}
-    uniform float time, fade; uniform sampler2D veil; uniform float up; out vec3 c; ${ICE}
+    uniform float time, fade; uniform sampler2D veil; uniform float up, big; uniform mat3 lay; uniform vec3 put_, hue; out vec3 c; ${RICH}
     void main() {
       float th = path.y + (path.w < .99 ? time * 3.2 / max(path.x, 40.0) : 0.0), tilt = log(max(path.x, 60.0) / 90.0) * ${WIND};
       vec2 e = vec2(cos(th) * path.x, sin(th) * path.x * path.w);
       vec3 p = vec3(e.x * cos(tilt) - e.y * sin(tilt), path.z, e.x * sin(tilt) + e.y * cos(tilt));
-      vec4 v = view * vec4(p, 1); gl_Position = toEye(v.xyz);
-      float d = -v.z;
+      vec4 v = view * vec4(lay * p * big + put_, 1); gl_Position = toEye(v.xyz);
+      float d = -v.z / big;
       vec2 at = gl_Position.xy / gl_Position.w * .5 + .5;
       float behind = smoothstep(5.0, -5.0, path.z * up);                            // 먼지층 너머의 별만 가려짐
       c = tone * mix(vec3(1), pow(vec3(textureLod(veil, at, 0.0).a), vec3(.75, 1.15, 1.6)), .25 + .75 * behind);
-      c *= clamp(620.0 / d, .34, 1.5) * smoothstep(6.0, 60.0, d) * (.9 + .1 * sin(time * (1.0 + id * 3.0) + id * 50.0)) * fade; c = ice(c * 1.45);
+      c *= clamp(620.0 / d, .34, 1.5) * smoothstep(6.0, 60.0, d) * (.9 + .1 * sin(time * (1.0 + id * 3.0) + id * 50.0)) * fade; c = rich(c * hue * 1.25);
       gl_PointSize = size * dpr * clamp(1.02 + 90.0 / d, 1.0, 1.9);
     }`, "in vec3 c; out vec4 o; void main() { float d = length(gl_PointCoord - .5) * 2.0; o = vec4(c * smoothstep(1.0, .15, d), 0); }");
   const skyP = program(`layout(location=0) in vec3 dir; layout(location=1) in vec3 tone; layout(location=2) in float size; ${PROJ} out vec3 c;
     void main() { gl_Position = toEye(mat3(view) * dir * 9000.0); gl_PointSize = size * dpr * 1.1; c = tone; }`, "in vec3 c; out vec4 o; void main() { float d = length(gl_PointCoord - .5) * 2.0; o = vec4(c * smoothstep(1.0, .1, d), 0); }");
   const puffP = program(`layout(location=0) in vec4 at; layout(location=1) in vec3 tone; layout(location=2) in float turn; layout(location=3) in float kind; ${PROJ}
-    uniform float scale, near_, much; out vec3 c; flat out vec4 spin;
-    void main() { vec4 v = view * vec4(at.xyz, 1); gl_Position = toEye(v.xyz); float px = at.w * focal * scale / max(-v.z, 1.0);
-      gl_PointSize = clamp(px, 1.0, 420.0); c = tone * much * smoothstep(near_, near_ * 5.0, -v.z) * smoothstep(420.0, 230.0, px);
-      if (dot(c, vec3(1)) < .0012 || px > 420.0) gl_Position = vec4(2, 2, 2, 1);      // 보이지 않을 조각은 아예 그리지 않음
+    uniform float scale, near_, much, big; uniform mat3 lay; uniform vec3 put_, hue; out vec3 c; flat out vec4 spin;
+    void main() { vec4 v = view * vec4(lay * at.xyz * big + put_, 1); gl_Position = toEye(v.xyz); float px = at.w * big * focal * scale / max(-v.z, 1.0);
+      gl_PointSize = clamp(px, 1.0, 420.0); c = tone * hue * much * smoothstep(near_, near_ * 5.0, -v.z) * smoothstep(300.0, 150.0, px);
+      if (dot(c, vec3(1)) < .0012 || px > 300.0) gl_Position = vec4(2, 2, 2, 1);      // 보이지 않을 조각은 아예 그리지 않음
       spin = vec4(cos(turn), sin(turn), mod(kind, 2.0) * .5, floor(kind / 2.0) * .5); }`,
     `uniform sampler2D cloud; uniform float veil; in vec3 c; flat in vec4 spin; out vec4 o;
     void main() { vec2 p = gl_PointCoord - .5; p = vec2(p.x * spin.x - p.y * spin.y, p.x * spin.y + p.y * spin.x); if (dot(p, p) > .25) discard;
@@ -99,74 +109,91 @@ const Galaxy = (canvas, small) => {
     void main() {
       vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0 - 1.0; vec4 v = view * vec4(at.xyz, 1); float d = max(-v.z, .5);
       px = at.w * focal / d; float r = max(px, how.w) / px * at.w;
-      wide = tone.w > 8.5 ? mix(9.0, 5.5, smoothstep(3.0, 40.0, px)) : how.z > .5 && px > 4.0 ? 2.3 : mix(3.4, 1.35, smoothstep(3.0, 9.0, px)); 
+      wide = tone.w > 9.5 ? 3.0 : tone.w > 8.5 ? mix(12.0, 6.5, smoothstep(3.0, 40.0, px)) : how.z > .5 && px > 4.0 ? 2.5 : mix(3.4, 1.35, smoothstep(3.0, 9.0, px)); 
       q = corner * wide; middle = v.xyz; L = mat3(view) * normalize(sun.xyz - at.xyz + 1e-4); t = tone; h = how; id = sun.w;
       gl_Position = -v.z < .5 ? vec4(2, 2, 2, 1) : toEye(v.xyz + vec3(q * r, 0));
     }`, `in vec2 q; flat in vec4 t, h; flat in vec3 L, middle; flat in float px, id, wide; uniform mat4 view; uniform float time; out vec4 o; ${NOISE}
-    const vec3 AXIS = normalize(vec3(.32, 1.0, .18)), COLD = vec3(.50, .80, 1.0);
-    float line(float x, float w) { float f = abs(fract(x - .5) - .5), k = max(fwidth(x), 1e-4); k = k > .5 ? .5 : k; return smoothstep(k * w, k * (w - 1.0), f) * smoothstep(.5, .18, k); }      // 화면에서 늘 같은 굵기의 선
-    /* 기울어진 고리 하나: 반지름 R, 도는 빈틈 gap */
-    float hoop(vec2 p, vec3 N, float R, float gap, float v) { float nz = abs(N.z) < .06 ? .06 : N.z, z = -dot(p, N.xy) / nz; vec3 r = vec3(p, z); float l = length(r), k = fwidth(l) + 1e-4; if (z < 0.0 && dot(p, p) < 1.0) return 0.0;
-      vec3 u = normalize(cross(N, vec3(.31, .2, .93))), w = cross(N, u); float a = atan(dot(r, w), dot(r, u)) / 6.2832 + .5; return smoothstep(k * 1.5, k * .4, abs(l - R)) * smoothstep(gap, gap + .01, fract(a * 2.0 + v)) * smoothstep(.55, .1, k); }
+    const vec3 AXIS = normalize(vec3(.32, 1.0, .18));
+    float rings(float r) { return smoothstep(1.35, 1.42, r) * smoothstep(2.3, 2.22, r) * (.35 + .65 * noise(vec3(r * 34.0, id, 1.0))) * (1.0 - .85 * smoothstep(.035, .0, abs(r - 1.93))); }
     void main() {
-      float d = length(q), dim = h.y; mat3 eye = mat3(view);
-      if (t.w > 8.5) {                                                                  // 주제: 에너지 핵과 둘레를 도는 고리
-        float big = smoothstep(4.0, 22.0, px), edge = fwidth(d) + .002, halo = pow(max(0.0, 1.0 - d / wide), 3.4) / (1.0 + d * d * .8);
-        vec3 c = t.rgb * halo * mix(1.25, .20, big); vec2 s = abs(q);
-        c += t.rgb * (1.0 - big) * .55 * exp(-s.y * 11.0 - s.x * .7) * pow(max(0.0, 1.0 - d / wide), 1.5);      // 렌즈에 생기는 가로 빛줄기
+      float d = length(q), dim = h.y;
+      if (t.w > 9.5) {                                                                  // 블랙홀: 검은 구, 빛의 고리, 기울어진 원반과 뒤편에서 휘어 올라온 빛
+        float big = smoothstep(2.0, 12.0, px), r = d * 1.9; vec3 N = normalize(mat3(view) * vec3(.16, 1.0, .10)); float nz = abs(N.z) < .10 ? .10 : N.z, z = -dot(q * 1.9, N.xy) / nz; vec3 e = vec3(q * 1.9, z); float l = length(e), a = atan(e.x, dot(e, cross(N, vec3(1, 0, 0))));
+        float swirl = fbm(vec3(l * 3.0, a * 2.0 + l * 1.4 - time * .5, id), 4), disk = smoothstep(1.45, 1.75, l) * smoothstep(5.2, 2.2, l) * (.35 + 1.1 * swirl), side = 1.0 + .75 * dot(normalize(q + 1e-4), normalize(vec2(-N.y, N.x) + 1e-4)), front = step(0.0, z);
+        vec3 hot = mix(vec3(1.0, .42, .12), vec3(1.0, .90, .74), smoothstep(4.0, 1.6, l)); hot = mix(hot, vec3(.62, .78, 1.0), clamp(side - 1.3, 0.0, .5));
+        float hole = smoothstep(1.02, .97, r), ring = exp(-pow((r - 1.10) * 13.0, 2.0)) * 1.7 + exp(-pow((r - 1.30) * 6.0, 2.0)) * .45; vec3 c = hot * disk * side * .62 * (front > .5 ? 1.0 : (1.0 - hole)) + vec3(1.0, .74, .46) * ring * (.42 + .35 * side) * (1.0 - hole) + vec3(1.0, .55, .25) * .06 * exp(-r * .9) * (1.0 - hole);
+        float solid = max(hole * (1.0 - front * clamp(disk * 1.4, 0.0, 1.0)), clamp(disk, 0.0, 1.0) * .7); c = mix(vec3(1.0, .66, .36) * (exp(-d * d * 1.6) + .3 * exp(-d * 1.2)), c, big) * smoothstep(wide, wide * .55, d); o = vec4(c * (1.0 + h.x * .25), solid * big) * dim; return;
+      }
+      if (t.w > 8.5) {                                                                  // 태양
+        float big = smoothstep(4.0, 22.0, px), edge = fwidth(d) + .002;
+        float ray = atan(q.y, q.x), halo = pow(max(0.0, 1.0 - d / wide), 3.2) / (1.0 + d * d * .7);
+        vec3 hue = pow(t.rgb / max(t.r, max(t.g, t.b)), vec3(1.5)); float flame = big * .34 * exp(-max(d - 1.0, 0.0) * 3.6) * (.55 + .9 * fbm(vec3(cos(ray) * 2.6, sin(ray) * 2.6, d * 1.4 - time * .09 + id), 4));
+        vec3 c = hue * (halo * mix(1.9, .22, big) + flame);
+        vec2 s = abs(q); c += t.rgb * (1.0 - big) * .5 * (exp(-s.y * 9.0 - s.x * .75) + exp(-s.x * 9.0 - s.y * .75)) * pow(max(0.0, 1.0 - d / wide), 1.5);      // 망원경에 생기는 십자빛
         float a = 0.0;
-        if (d < 1.0 + edge) { float z = sqrt(max(0.0, 1.0 - d * d)); vec3 n = transpose(eye) * vec3(q, z); float turn = time * .12 + id, lon = atan(n.z, n.x) + turn, g = noise(n * 5.0 + time * .25 + id) * .6 + noise(n * 13.0 - time * .3) * .4;
-          float net = max(line(asin(clamp(n.y, -1.0, 1.0)) * 5.1, 1.3), line(lon * 2.546, 1.3) * smoothstep(.1, .3, 1.0 - abs(n.y)));
-          vec3 face = t.rgb * (.10 + .55 * g * g + .62 * pow(z, 4.0)) + vec3(.7, .9, 1.0) * (net * .42 + pow(1.0 - z, 3.0) * .8); a = smoothstep(1.0 + edge, 1.0 - edge, d); c = mix(c, mix(t.rgb * 1.7, face, big), a); }
-        if (big > .01) { vec3 N1 = normalize(eye * vec3(.25, 1.0, .1)), N2 = normalize(eye * vec3(sin(time * .11 + id) * .9, .55, cos(time * .11 + id) * .9)); c += (t.rgb * .5 + .35) * big * (hoop(q, N1, 1.55, .12, time * .05) * .75 + hoop(q, N1, 1.68, .62, -time * .09) * .55 + hoop(q, N2, 1.95, .34, time * .07) * .5); }
+        if (d < 1.0 + edge) {
+          float z = sqrt(max(0.0, 1.0 - d * d)); vec3 n = transpose(mat3(view)) * vec3(q, z);
+          float g = big > .01 ? fbm(n * 9.0 + time * .05 + id, 5) : .5, spot = big > .01 ? smoothstep(.63, .72, fbm(n * 2.3 + id * 3.0 + time * .008, 4)) : 0.0;
+          vec3 face = mix(hue * .55, hue + .12, smoothstep(.3, .66, g)) * mix(1.6, (.35 + .65 * pow(z, .6)) * 1.15, big) * (1.0 - .7 * spot);
+          a = smoothstep(1.0 + edge, 1.0 - edge, d); c = mix(c, face, a);
+        }
         o = vec4(c * (1.0 + h.x * .2), a * big) * dim; return;
       }
       float far = smoothstep(9.0, 3.0, px);
       vec4 dot_ = vec4(t.rgb * dim * (exp(-d * d * 2.4) * 1.5 + .16 * exp(-d * 1.4)) * (1.0 + h.x * 1.6), 0);       // 멀면 반짝이는 점
       if (far >= .999) { o = dot_; return; }
-      vec4 c = vec4(0); float edge = fwidth(d) + .001; vec3 N = normalize(eye * AXIS);
-      if (d < 1.0 + edge) {                                                              // 문서: 빛을 받는 유리 구에 자료의 종류를 새긴 무늬
-        float z = sqrt(max(0.0, 1.0 - d * d)); vec3 n = vec3(q, z), w = transpose(eye) * n; float lat = asin(clamp(w.y, -1.0, 1.0)), lon = atan(w.z, w.x) + time * .06 + id, pole = smoothstep(.0, .25, 1.0 - abs(w.y)), mark = 0.0;
-        if (t.w < .5) { vec2 cell = floor(vec2(lon * 3.8197, lat * 3.8197) + .5); mark = max(line(lat * 3.8197, 1.2), line(lon * 3.8197, 1.2) * pole) * .8 + .30 * step(.80, hash(vec3(mod(cell.x, 24.0), cell.y, id))) * pole; }      // PDF: 위선·경선과 켜진 칸
-        else if (t.w < 1.5) { float y = lat * 6.0, row = floor(y), f = fract(y), on = hash(vec3(row, id, 3.0)); mark = smoothstep(.02, .06, f) * smoothstep(.15 + on * .7, .1 + on * .7, f) * (.35 + .5 * on) + .35 * step(.72, noise(vec3(lon * 3.0 + time * .2 * (on - .5), row, id))) * step(f, .15 + on * .7); }      // PPT: 층층이 쌓인 띠
-        else if (t.w < 2.5) { float rows = 26.0, row = floor(lat * rows / 1.5708 + .5), la = row * 1.5708 / rows, many = max(4.0, floor(cos(la) * rows * 4.0)), x = lon / 6.2832 * many, lo = (floor(x) + .5) / many * 6.2832; vec3 at = vec3(cos(la) * cos(lo), sin(la), cos(la) * sin(lo)); vec2 off = vec2((x - floor(x) - .5) * 6.2832 / many * cos(la), lat - la) * rows; float land = smoothstep(.47, .55, noise(at * 2.3 + id * 7.0) * .7 + noise(at * 5.1 + id) * .3); mark = (.12 + land * 1.05) * smoothstep(.62, .42, length(off)); }      // 한글·워드: 점으로 찍은 대륙
-        else if (t.w < 3.5) { float y = lat * 8.5, row = floor(y), f = fract(y), x = lon * 5.0 + row * 1.7, seg = floor(x); mark = step(.3, hash(vec3(mod(seg, 31.0), row, id))) * smoothstep(.22, .30, f) * smoothstep(.62, .54, f) * smoothstep(.04, .1, fract(x)) * smoothstep(1.0, .93, fract(x)) * .8 * pole; }      // 엑셀·글: 줄글처럼 이어진 칸
-        else mark = max(line((lat + lon * .5) * 2.5465, 1.4), max(line((lat - lon * .5) * 2.5465, 1.4), line(lat * 2.5465, 1.4))) * .9 * pole;                                                                                                                     // 할 일 등: 마름모 그물
-        float raw = dot(n, L), day = smoothstep(-.08, .35, raw) * (.2 + .8 * max(raw, 0.0)), rim = pow(1.0 - z, 2.6), scan = exp(-pow((fract(lat * .3183 + .5 - time * .06) - .5) * 16.0, 2.0));
-        if (h.z > .5) { float k = dot(L, N), m = -dot(n, N) / (abs(k) < .02 ? .02 : k); if (m > 0.0) { float r = length(n + L * m); day *= 1.0 - .6 * smoothstep(1.4, 1.5, r) * smoothstep(2.1, 2.0, r); } }      // 고리의 그림자
-        vec3 H = normalize(L + vec3(0, 0, 1)); float shine = pow(max(dot(n, H), 0.0), 90.0) * 1.1 + pow(max(dot(n, H), 0.0), 10.0) * .06;
-        vec3 glass = vec3(.010, .017, .028) + t.rgb * (.010 + day * .085), face = glass + t.rgb * mark * (.10 + day * .95 + scan * .35 + h.x * .10) * smoothstep(5.0, 16.0, px);
-        face += vec3(.92, .97, 1.0) * shine * step(0.0, raw) + mix(COLD, t.rgb, .35) * rim * (.14 + .62 * smoothstep(-.3, .7, raw) + h.x * .16);
+      vec4 c = vec4(0); float edge = fwidth(d) + .001; mat3 back = transpose(mat3(view));
+      vec3 N = normalize(mat3(view) * AXIS); float rz = -(q.x * N.x + q.y * N.y) / (abs(N.z) < .06 ? .06 * sign(N.z + 1e-5) : N.z); vec3 rp = vec3(q, rz); float rr = length(rp), ringA = h.z > .5 ? rings(rr) : 0.0;
+      float along = dot(rp, L); float shade = along < 0.0 ? smoothstep(.93, 1.05, length(rp - L * along)) : 1.0;       // 행성이 고리에 드리운 그림자
+      vec4 ring = vec4(mix(t.rgb, vec3(.9, .84, .74), .6) * (.10 + 1.0 * shade * (.45 + .55 * abs(dot(N, L)))) * ringA, ringA * .92);
+      if (d < 1.0 + edge) {
+        float z = sqrt(max(0.0, 1.0 - d * d)); vec3 n = vec3(q, z), w = back * n; float turn = time * .05 + id; w = vec3(w.x * cos(turn) - w.z * sin(turn), w.y, w.x * sin(turn) + w.z * cos(turn));
+        vec3 Lw = back * L; Lw = vec3(Lw.x * cos(turn) - Lw.z * sin(turn), Lw.y, Lw.x * sin(turn) + Lw.z * cos(turn)); vec3 step_ = Lw * .035; int oct = px > 60.0 ? 6 : 4; vec3 base = t.rgb; float gloss = .12, bump = 0.0, wet = 0.0; vec3 s = w * 2.1 + id * 7.0;
+        if (t.w < .5) { float f = fbm(s * 1.7, oct), hole = smoothstep(.6, .74, noise(s * 4.3)); bump = (f - fbm((s + step_ * 2.1) * 1.7, oct)) * 3.4 + (smoothstep(.6, .74, noise((s + step_ * 2.1) * 4.3)) - hole) * .55; base *= .45 + 1.05 * f - hole * .14; }                                     // 바위
+        else if (t.w < 1.5) { float warp = fbm(s * vec3(1.0, 2.6, 1.0), oct); float band = sin(w.y * 13.0 + warp * 4.2) * .5 + .5; base = mix(base * .55, base * 1.25 + .06, band) * (.86 + .3 * fbm(s * vec3(2., 11., 2.), 4)); gloss = .18; }      // 가스
+        else if (t.w < 2.5) { float f = fbm(s, oct), land = smoothstep(.5, .54, f); bump = land * (f - fbm(s + step_ * 2.1, oct)) * 3.0; wet = 1.0 - land; base = mix(vec3(.035, .085, .15) + base * .12, mix(base * .55, vec3(.36, .31, .22), .35) * (.6 + f * .8), land);
+          float cl = smoothstep(.5, .74, fbm(s * 1.5 + vec3(time * .012, 0, 0) + 2.0 * fbm(s + 4.0, 3), oct)); base = mix(base, vec3(.8), cl * .85); wet *= 1.0 - cl; }                 // 바다와 구름
+        else if (t.w < 3.5) { float f = fbm(s * 1.4 + 1.6 * fbm(s, 3), oct), crack = smoothstep(.05, .0, abs(f - .5)); base = mix(vec3(.62, .69, .74), base, .35) * (.75 + .5 * f) - crack * .16; gloss = .4; bump = (f - fbm((s + step_ * 2.1) * 1.4 + 1.6 * fbm(s + step_ * 2.1, 3), oct)) * 1.2; }     // 얼음
+        else { float f = fbm(s * 2.4, oct); base *= .55 + .6 * f; gloss = .8; bump = (f - fbm((s + step_ * 2.1) * 2.4, oct)) * .8; }                                                                                   // 금속
+        float raw = dot(n, L), lit = raw + clamp(bump, -.5, .5) * smoothstep(-.15, .25, raw) * smoothstep(6.0, 24.0, px), day = smoothstep(-.05, .3, lit) * (.12 + .88 * max(lit, 0.0));
+        if (h.z > .5) { float k = dot(L, N); float m = -dot(n, N) / (abs(k) < .02 ? .02 : k); if (m > 0.0) day *= 1.0 - .72 * rings(length(n + L * m)); }                            // 고리가 행성에 드리운 그림자
+        vec3 H = normalize(L + vec3(0, 0, 1)); float shine = pow(max(dot(n, H), 0.0), mix(22.0, 70.0, wet)) * (gloss * .3 + wet * .5) * step(0.0, dot(n, L));
+        vec3 face = base * (day * .98 + .012) + vec3(1.0, .95, .86) * shine;
+        float rim = pow(1.0 - z, 3.0); face += mix(vec3(.38, .55, .8), t.rgb, .45) * rim * smoothstep(-.18, .7, raw) * .5;                                              // 대기
+        face += vec3(1.0, .84, .6) * h.x * rim * .07;
         float a = smoothstep(1.0 + edge, 1.0 - edge, d); c = vec4(face * a, a);
-      }
-      c.rgb += mix(COLD, t.rgb, .35) * exp(-(d - 1.0) * 15.0) * step(1.0, d) * .12 * smoothstep(-.4, .7, dot(normalize(vec3(q, .15)), L)) * (1.0 - c.a);
-      if (h.z > .5 && px > 4.0) c.rgb += vec3(1.0, .80, .46) * (hoop(q, N, 1.5, .0, 0.0) + hoop(q, N, 1.62, .5, time * .08) * .8 + hoop(q, N, 2.05, .06, -time * .05) * .7) * .85;      // 별표: 금빛 고리
+        if (ringA > 0.0 && rz > z) c = ring + c * (1.0 - ring.a);
+      } else c = ring;
+      float air = exp(-(d - 1.0) * 16.0) * step(1.0, d) * smoothstep(-.3, .7, dot(normalize(vec3(q, .15)), L)) * .17; c.rgb += mix(vec3(.38, .55, .8), t.rgb, .45) * air * (1.0 - c.a);
       o = mix(c * dim, dot_, far); if (o.a + o.r + o.g + o.b < .002) discard;
     }`);
-  /* 바닥의 항법 눈금: 동심원, 방위선, 훑고 지나가는 빛. 은하 전체와 고른 별자리에 같은 것을 크기만 달리 씀 */
-  const gridP = program(`uniform vec3 at; uniform vec2 lean; uniform float reach; ${PROJ} out vec2 p; void main() { p = (vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0 - 1.0) * 1.12; vec4 v = view * vec4(at + vec3(p.x, dot(p, lean), p.y) * reach, 1); gl_Position = toEye(v.xyz); }`,
-    `in vec2 p; uniform float time, power, rings_; out vec4 o; void main() { float r = length(p), a = atan(p.y, p.x) / 6.2832 + .5, kr = fwidth(r) + 1e-5, ka = kr / max(r, .02) / 6.2832;
-      float f = abs(fract(r * rings_ - .5) - .5) / rings_, c = smoothstep(kr * 1.3, kr * .3, f) * smoothstep(.45, .1, kr * rings_) * .5 * step(r, 1.02), g = abs(fract(a * 12.0 - .5) - .5) / 12.0; c += smoothstep(ka * 1.3, ka * .3, g) * .28 * smoothstep(.16, .3, r) * step(r, 1.0);
-      float t = abs(fract(a * 180.0 - .5) - .5) / 180.0, major = step(abs(fract(a * 36.0 - .5) - .5), .11); c += smoothstep(ka * 1.4, ka * .4, t) * step(1.0, r) * step(r, 1.022 + .02 * major) * (.5 + .6 * major);
-      float sweep = fract(a - time * .022); c = c * (1.0 + 2.4 * exp(-sweep * 11.0)) + .045 * exp(-sweep * 13.0) * step(r, 1.0) * smoothstep(.05, .3, r); o = vec4(vec3(.42, .72, 1.0) * c * power * smoothstep(1.1, 1.04, r), 0); }`);
   /* 문서 사이를 잇는 가는 빛줄기 */
   const tieP = program(`layout(location=0) in vec3 a; layout(location=1) in vec3 b; layout(location=2) in vec3 tone; layout(location=3) in vec2 how; ${PROJ} out vec3 c; out vec2 w; flat out float flow;
     vec3 way(float t) { vec3 m = mix(a, b, t); m.y += sin(t * 3.14159) * min(length(a - b) * .13, 60.0) * how.y; return m; }
     void main() { float t = float(gl_VertexID >> 1) / 24.0, side = float(gl_VertexID & 1) * 2.0 - 1.0; vec4 p = toEye((view * vec4(way(t), 1)).xyz), n = toEye((view * vec4(way(t + .02), 1)).xyz);
       vec2 dir = normalize((n.xy / n.w - p.xy / p.w) * half_ + 1e-5); p.xy += vec2(-dir.y, dir.x) * side * (how.x > .5 ? 1.7 : .9) * dpr / half_ * p.w; gl_Position = p.w < .5 ? vec4(2, 2, 2, 1) : p; c = tone; w = vec2(t, side); flow = how.x; }`,
-    `in vec3 c; in vec2 w; flat in float flow; uniform float time; out vec4 o; void main() { float soft = exp(-w.y * w.y * 3.2), pulse = flow > .5 ? .42 + 2.6 * smoothstep(.90, .97, fract(w.x * 3.0 - time * .45)) * smoothstep(1.0, .985, fract(w.x * 3.0 - time * .45)) : .55 + .45 * step(.5, fract(w.x * 40.0)); o = vec4(c * soft * pulse * smoothstep(0.0, .05, w.x) * smoothstep(1.0, .95, w.x), 0); }`);
-  const joinP = program(QUAD, `uniform sampler2D gas, star; in vec2 uv; out vec4 o; ${ICE} void main() { vec4 s = texture(star, uv); o = vec4(ice(texture(gas, uv).rgb) * (1.0 - s.a) + s.rgb, 1); }`);
+    `in vec3 c; in vec2 w; flat in float flow; uniform float time; out vec4 o; void main() { float soft = exp(-w.y * w.y * 3.2), pulse = flow > 1.5 ? 2.2 * pow(1.0 - w.x, 3.0) + 5.0 * exp(-w.x * 60.0) : flow > .5 ? .5 + 2.2 * pow(.5 + .5 * sin((w.x * 2.0 - time * .5) * 6.2832), 14.0) : 1.0; o = vec4(c * soft * pulse * (flow > 1.5 ? 1.0 : smoothstep(0.0, .05, w.x) * smoothstep(1.0, .95, w.x)), 0); }`);
+  /* 우주의 바탕: 방향으로만 정해지는 옅은 성운 */
+  const deepP = program(QUAD, `uniform mat3 face; uniform vec2 half_, mid; uniform float focal, time; in vec2 uv; out vec4 o; ${NOISE}
+    void main() { vec3 d = normalize(face * vec3((uv * 2.0 - 1.0 - mid) * half_ / focal, -1.0)); vec3 p = d * 2.1 + 4.0; float w = fbm(p, 4), a = fbm(p * 1.7 + w * 2.4, 5), b = fbm(p * 1.9 - w * 2.6 + 9.0, 5), lane = smoothstep(.62, .40, fbm(d * 5.0 + w * 3.0 + 20.0, 4));
+      vec3 c = vec3(.012, .030, .058) * smoothstep(.40, .82, a) + vec3(.030, .013, .034) * smoothstep(.50, .90, b) + vec3(.052, .027, .010) * pow(smoothstep(.44, .86, a * .55 + b * .5), 2.0) + vec3(.004, .022, .026) * smoothstep(.56, .84, fbm(p * .8 + 30.0, 3));
+      o = vec4(c * (.35 + .9 * lane) * .85, 1); }`);
+  const faintP = program(`layout(location=0) in vec4 dir; layout(location=1) in vec3 tone; layout(location=2) in vec2 how; ${PROJ} out vec2 q; flat out vec3 c; flat out float flat_, id;
+    void main() { q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0 - 1.0; vec3 v = mat3(view) * dir.xyz * 9000.0; float a = how.x; v.xy += mat2(cos(a), sin(a), -sin(a), cos(a)) * (q * dir.w); gl_Position = v.z > -10.0 ? vec4(2, 2, 2, 1) : toEye(v); c = tone; flat_ = how.y; id = how.x; }`,
+    `in vec2 q; flat in vec3 c; flat in float flat_, id; out vec4 o; void main() { vec2 p = vec2(q.x, q.y / flat_); float r = length(p); if (r > 1.0) discard; float a = atan(p.y, p.x), arm = .5 + .5 * cos(2.0 * (a - log(r + .06) * 2.6) + id * 5.0); o = vec4((c * (.10 + .55 * arm * arm) * exp(-r * 3.4) + vec3(1.0, .86, .68) * exp(-r * r * 70.0) * .9) * smoothstep(1.0, .5, r) * .55, 0); }`);
+  const copyP = program(QUAD, "uniform sampler2D tex; in vec2 uv; out vec4 o; void main() { o = vec4(texture(tex, uv).rgb, 1); }");
+  const joinP = program(QUAD, `uniform sampler2D gas, star; in vec2 uv; out vec4 o; ${RICH} void main() { vec4 s = texture(star, uv); o = vec4(rich(texture(gas, uv).rgb) * (1.0 - s.a) + s.rgb, 1); }`);
   const lastP = program(QUAD, `uniform sampler2D tex, glow; uniform float light, seed; in vec2 uv; out vec4 o; ${TONE}
-    void main() { vec3 c = texture(tex, uv).rgb + texture(glow, uv).rgb * .15; vec2 v = uv - .5; c *= light * (1.0 - dot(v, v) * .55); float l = dot(c, vec3(.3, .55, .15)); c = mix(vec3(l), c, .9); o = vec4(film(c + vec3(.0008, .001, .0017)) + grain(gl_FragCoord.xy + seed) / 170.0, 1); }`);
+    void main() { vec3 c = texture(tex, uv).rgb + texture(glow, uv).rgb * .30; vec2 v = uv - .5; c *= light * (1.0 - dot(v, v) * .55); float l = dot(c, vec3(.3, .55, .15)); c = mix(vec3(l), c, 1.04); o = vec4(film(c + vec3(.0008, .001, .0017)) + grain(gl_FragCoord.xy + seed) / 170.0, 1); }`);
 
   /* ---------- 한 장 그리기 ---------- */
-  let W = 0, H = 0, P = 1, quality = 1, half = null, star = null, whole = null, glow = null;
+  let W = 0, H = 0, P = 1, quality = 1, half = null, star = null, whole = null, glow = null, deep = null;
   function size(w, h, dpr) {
     if (w === W && h === H && dpr === P && half) return;
     W = w; H = h; P = dpr;
     canvas.width = Math.round(w * P * quality); canvas.height = Math.round(h * P * quality);
-    for (const t of [half, star, whole, glow]) t && t.free();
-    half = target(canvas.width / 3, canvas.height / 3); star = target(canvas.width, canvas.height, { depth: true }); whole = target(canvas.width, canvas.height); glow = kit.bloom(canvas.width, canvas.height, 5);
+    for (const t of [half, star, whole, glow, deep]) t && t.free();
+    half = target(canvas.width / 3, canvas.height / 3); deep = target(canvas.width / 9, canvas.height / 9); star = target(canvas.width, canvas.height, { depth: true }); whole = target(canvas.width, canvas.height); glow = kit.bloom(canvas.width, canvas.height, 5);
   }
   /* 한 장에 걸린 시간(ms)을 듣고 느리면 해상도를 낮춤 */
   function pace(ms) { if (ms < 20 || quality < .4) return false; quality *= .75; const [w, h, p] = [W, H, P]; W = 0; size(w, h, p); return true; }
@@ -176,20 +203,28 @@ const Galaxy = (canvas, small) => {
     const { view, focal, mid } = cam, k = P * quality, eye = { view, half_: [canvas.width / 2, canvas.height / 2], mid, focal: focal * k, dpr: Math.max(.8, k), time };
     const puff = (b, n, more, from = 0) => { puffP({ ...eye, cloud: cloudT.tex, scale: 1 / 3, near_: 14, much: cam.fade, ...more }); gl.bindVertexArray(b.vao); gl.drawArrays(gl.POINTS, from, n); };
     gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND);
-    half.use(); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE); puff(gasB, GAS, { veil: 0, near_: 45 });
-    gl.blendFuncSeparate(gl.ZERO, gl.ONE_MINUS_SRC_COLOR, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); puff(dustB, DUST, { veil: 1 });
-    gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE); puff(pinkB, PINK, { veil: 0, near_: 110 });
+    const zero = { lay: [1, 0, 0, 0, 1, 0, 0, 0, 1], put_: [0, 0, 0], hue: [1, 1, 1], big: 1 }, m = view, part = (n, k) => Math.max(1, Math.floor(n * k));
+    gl.disable(gl.BLEND);
+    deep.use(); deepP({ ...eye, face: [m[0], m[4], m[8], m[1], m[5], m[9], m[2], m[6], m[10]] }); full(); half.use(); copyP({ tex: deep.tex }); full();      // 바탕 성운은 흐릿하므로 작게 그려 늘림
+    for (const G of cam.places) {                               // 은하마다. 멀수록 적은 조각으로
+      const w = { ...G, much: cam.fade };
+      gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE); gl.enable(gl.BLEND); puff(gasB, part(GAS, G.share), { ...w, much: cam.fade * G.gain, veil: 0, near_: 45 });
+      gl.blendFuncSeparate(gl.ZERO, gl.ONE_MINUS_SRC_COLOR, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); puff(dustB, part(DUST, G.share * G.dusty), { ...w, hue: [1, 1, 1], veil: 1 });
+      gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE); puff(pinkB, part(PINK, G.share), { ...w, much: cam.fade * G.gain, veil: 0, near_: 110 });
+    }
+    if (mists) puff(mistB, mists, { ...zero, much: cam.fade, veil: 0, near_: 60 });                              // 별자리마다 제 색으로 번지는 빛
     star.use(); gl.clearColor(0, 0, 0, 0); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     skyP(eye); gl.bindVertexArray(skyB.vao); gl.drawArrays(gl.POINTS, 0, sky.length / 7);
-    starP({ ...eye, veil: half.tex, up: cam.up, fade: cam.fade }); gl.bindVertexArray(starsB.vao); gl.drawArrays(gl.POINTS, 0, STARS);
-    for (const d of cam.discs) { gridP({ ...eye, ...d, time }); gl.bindVertexArray(kit.none); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    faintP(eye); gl.bindVertexArray(faintB.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, FAINT);
+    for (const G of cam.places) { starP({ ...eye, ...G, veil: half.tex, fade: cam.fade * G.gain }); gl.bindVertexArray(starsB.vao); gl.drawArrays(gl.POINTS, 0, part(STARS, G.share)); if (G.belt) { gl.bindVertexArray(beltB.vao); gl.drawArrays(gl.POINTS, 0, part(BELT, G.share)); } }
     if (links) { tieP(eye); gl.bindVertexArray(tieB.vao); gl.bindBuffer(gl.ARRAY_BUFFER, tieB.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, ties.subarray(0, links * 11)); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 50, links); }
     if (count) { gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); bodyP(eye); gl.bindVertexArray(bodyB.vao); gl.bindBuffer(gl.ARRAY_BUFFER, bodyB.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bodies.subarray(0, count * 16)); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count); }      // 먼 것부터 넣어 주므로 겹쳐도 맞음
     gl.disable(gl.BLEND); whole.use(); joinP({ gas: half.tex, star: star.tex }); full();
-    glow.run(whole, .55);
+    glow.run(whole, .38);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); lastP({ tex: whole.tex, glow: glow.tex, light: cam.light, seed: time % 7 }); full();
     return true;
   }
-  return { gl, size, draw, pace, bodies, ties, MOST, arm, R, get quality() { return quality; } };
+  /* 별자리마다 번지는 빛: [x, y, z, 크기, r, g, b] 들 */
+  function setMist(list) { mists = Math.min(1200, list.length); list.slice(0, mists).forEach((p, i) => mist.set([...p, i * 1.7 % 6.283, i % 5 === 4 ? 4 : i % 4], i * 9)); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, mistB.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, mist.subarray(0, mists * 9)); }
+  return { gl, size, draw, pace, setMist, bodies, ties, MOST, arm, R, get quality() { return quality; } };
 };

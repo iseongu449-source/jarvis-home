@@ -22,9 +22,10 @@ let coreTried = false;
 function wakeCore() {
   if (coreTried) return;
   coreTried = true;
-  try { core = window.JarvisCore($("core")); } catch (e) { console.error(e); }
+  try { core = window.JarvisStage(); } catch (e) { console.error(e); }
   window.jarvisCore = core;
   if (core && themed) core.setTones(themed.split(","));
+  drawLooks();
   dispatchEvent(new Event("resize"));                    // 화면 가운데 자리를 다시 알려 줌
 }
 
@@ -300,7 +301,7 @@ function render() {
       ["네트워크", netScore(st.net), netText(st.net)]]);
     renderTalk(st.talk);
     const mid = $("v-mid").getBoundingClientRect();
-    core && core.setStage(mid.left + mid.width / 2, mid.width);
+    if (core) { const a = document.querySelector(".voice-top").getBoundingClientRect().bottom, b = $("command").getBoundingClientRect().top; b - a > 60 ? core.setStage(mid.left + mid.width / 2, mid.width, (a + b) / 2, b - a) : core.setStage(mid.left + mid.width / 2, mid.width); }      // 단추 줄과 입력 칸 사이의 빈자리에
   }
 }
 
@@ -599,6 +600,14 @@ function applyTheme(t) {
   themed = key;
   ["--deep", "--mid", "--gold", "--core"].forEach((name, i) => document.documentElement.style.setProperty(name, t.tones[i]));
   core && core.setTones(t.tones);
+}
+
+/* ---------- 자비스의 모습 고르기 ---------- */
+function drawLooks() {
+  const box = $("looks");
+  if (!core) { box.hidden = true; return; }
+  box.replaceChildren(...CORES.map(([id, name]) => { const b = el("button", "", name); b.type = "button"; b.setAttribute("aria-pressed", id === core.look); b.addEventListener("click", () => { if (core.setLook(id)) { drawLooks(); core.shock(innerWidth / 2, innerHeight / 2); } else toast("이 기기에서는 이 모습을 그릴 수 없어요"); }); return b; }));
+  const on = box.querySelector('[aria-pressed="true"]'); on && on.scrollIntoView({ block: "nearest", inline: "center" });
 }
 
 /* ---------- 마우스 → 입자 ---------- */

@@ -210,7 +210,7 @@ const Orbit = (() => {
     raf = 0;
     if (last && now - last < Pace.busy) return run();
     if (document.hidden || !art || gl.isContextLost()) return;
-    const dt = Math.min(.05, (now - last) / 1000 || .016), aim = screen === "today" ? 1 : screen === "voice" || screen === "war" ? .05 : .2;
+    const dt = Math.min(.05, (now - last) / 1000 || .016), aim = screen === "today" ? 1 : screen === "voice" || screen === "war" ? .03 : .2;
     const moving = move(dt), fade = Math.abs(aim - shade) > .004, near = now - touched, lit_ = Math.abs(lightAim[0] - light[0]) + Math.abs(lightAim[1] - light[1]) > .001;
     const active = moving || fade || lit_ || carry || hold || ripples.length || Math.abs(turnV) + Math.abs(tipV) > .0006 || Math.abs(coverAim - cover) > .003;
     shade += (aim - shade) * Math.min(1, dt * 6); if (!fade) shade = aim;
@@ -225,7 +225,7 @@ const Orbit = (() => {
   function quit() { art = null; document.body.classList.remove("world", "flat-glass"); const lose = gl.getExtension("WEBGL_lose_context"); gone = true; lose && lose.loseContext(); }      // 그래픽 장치가 없어 너무 느린 곳: 가벼운 옛 배경으로
   async function start() {
     if (gone) return;
-    try { if (await build()) { document.body.classList.add("world"); if (still) document.body.classList.add("flat-glass"); cost = bench(1); if (cost > 400) return quit(); for (let i = 0; i < 4 && (cost = bench(2)) > 20; i++) { scale *= .75; size(); } arrange(); run(); } } catch (e) { document.body.classList.remove("world"); art = null; Report.send(e.message, e.stack); }
+    try { if (await build()) { document.body.classList.add("world"); if (still) document.body.classList.add("flat-glass"); if (bench(1) > 400 && bench(1) > 400 && bench(1) > 400) return quit(); for (let i = 0; i < 4 && (cost = Math.min(bench(1), bench(2), bench(2))) > 20; i++) { scale *= .75; size(); } arrange(); run(); } } catch (e) { document.body.classList.remove("world"); art = null; Report.send(e.message, e.stack); }
   }
   addEventListener("resize", () => { if (art && (innerWidth !== W || innerHeight !== H)) size(); arrange(); run(); });
   addEventListener("pace", () => { size(); run(); });

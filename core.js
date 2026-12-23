@@ -197,8 +197,8 @@ window.JarvisCore = function (canvas) {
     const w = Math.max(2, Math.round(canvas.clientWidth * dpr)), h = Math.max(2, Math.round(canvas.clientHeight * dpr));
     const rail = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--rail")) || 0;
     centerX = stage ? stage.x * dpr : w / 2 + rail * dpr / 2;
-    centerY = h * .52;
-    scale = Math.min(stage ? stage.width * dpr * 1.24 : w - rail * dpr, h) * .42;                    // 위 상태 글자·아래 자막과 겹치지 않는 크기
+    centerY = stage && stage.y ? h - stage.y * dpr : h * .52;
+    scale = Math.min(stage ? stage.width * dpr * 1.24 : w - rail * dpr, stage && stage.height ? stage.height * dpr * 1.2 : h) * .42;                    // 위 상태 글자·아래 자막과 겹치지 않는 크기
     if (w === W && h === H) return;
     for (const t of [...(trails || []), ...(glows || [])]) { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fbo); }
     W = canvas.width = w; H = canvas.height = h;
@@ -233,7 +233,7 @@ window.JarvisCore = function (canvas) {
     get state() { return state; },
     setState(s) { if (STATES[s] && s !== state) { if (s === "speak" || s === "listen") wave = .05; state = s; } },
     setAudio(low, mid, high) { target.low = low; target.mid = mid; target.high = high; },
-    setStage(x, width) { stage = width > 0 ? { x, width } : null; },
+    setStage(x, width, y, height) { stage = width > 0 ? { x, width, y, height } : null; },
     setTones(list) { tones = list.map(rgb); },
     setPointer(x, y) {
       if (x === null) { pointer.on = false; return; }
