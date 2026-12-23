@@ -106,3 +106,29 @@ body.world .glass { background: linear-gradient(165deg, rgba(34, 35, 44, .60), r
 .dest summary h3 { display: inline-flex; margin-left: 4px; }
 #space .eyebrow { color: #ddd8cf; }
 body.world { --dim: #b8b1a6; }
+
+/* 폰과 손가락 */
+#care-start small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#care-lists small { overflow-wrap: anywhere; }
+#care-start > *, #care-start > * > * { min-width: 0; }
+body.world section > .fine { background: rgba(8, 11, 17, .58); border-radius: 14px; padding: 10px 14px; }
+@media (max-width: 720px) {
+  body { word-break: keep-all; overflow-wrap: anywhere; }
+  #flow-ideas .chip { white-space: normal; text-align: left; height: auto; line-height: 1.45; }
+  .modes4 .times { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; }
+  .modes4 .times > :nth-child(1), .modes4 .times > :nth-child(2) { grid-column: 1 / -1; }
+}
+@media (pointer: coarse) {
+  .link { min-height: 40px; padding: 10px 12px; }
+  .check, .switch { position: relative; }
+  .check::before, .switch::before { content: ""; position: absolute; inset: -11px; }
+  .chip, .dday button { min-height: 38px; }
+  .dday button { min-width: 38px; }
+}
+@media (max-width: 720px) {
+  .space-info:has(.answer) { max-height: 52%; }
+}
+@media (max-width: 720px) and (max-height: 620px) {      /* 키보드가 올라왔을 때: 찾은 것이 넓게 보이게 */
+  .space-low, .space-top .row2, .space-top header { display: none; }
+  .space-info, .space-info:has(.answer) { bottom: 12px; max-height: calc(100% - 96px); }
+}

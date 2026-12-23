@@ -7,7 +7,7 @@ const Space = (() => {
   const TEMPS = [5900, 3700, 9200, 4700, 12500, 5300, 7300, 4100, 6500, 10500], KIND = { PDF: [0, .50, .68, .88], PPT: [1, .84, .70, .50], 한글: [2, .42, .76, .76], 워드: [2, .50, .66, .92], 엑셀: [3, .52, .80, .68], 글: [3, .74, .79, .88] };
   let art = null, broken = false, data = null, stars = [], hubs = [], byId = new Map(), ties = [];
   let picked = null, over = null, hits = null, route = null, until = 0, onlyStar = false, tray = [], asked = null, linking = null;
-  let raf = 0, last = 0, clock = 0, pace = 1, spin = true, touched = 0, W = 0, H = 0, mid = [0, 0], midAim = [0, 0], timer = 0, focal = 900, V = null, playing = 0, fresh = false, drawn = 0, floorAt = 0;
+  let raf = 0, last = 0, clock = 0, pace = 1, spin = true, touched = 0, W = 0, H = 0, mid = [0, 0], midAim = [0, 0], timer = 0, focal = 900, V = null, playing = 0, fresh = false, drawn = 0, floorAt = 0, press = 0, listed = false;
   const speed = { yaw: 0, pitch: 0 }, pointers = new Map();
   let drag = null, pinch = null;
 
@@ -200,8 +200,11 @@ const Space = (() => {
     top.setPointerCapture(e.pointerId); wake(); speed.yaw = speed.pitch = 0;
     const at = spot(e), s = e.button === 0 && pointers.size === 0 ? near(...at, e.pointerType === "touch") : null;
     pointers.set(e.pointerId, at);
-    drag = pointers.size > 1 ? null : { from: at, far: 0, star: null, held: s, pan: e.button === 2 || e.shiftKey, t: performance.now() };
+    drag = pointers.size > 1 ? null : { from: at, far: 0, star: null, held: s, pan: e.button === 2 || e.shiftKey, t: performance.now(), free: e.pointerType !== "touch" };
     pinch = null;
+    clearTimeout(press);
+    const mine = drag;                                         // 손가락은 끌면 늘 은하가 돌고, 꾹 눌렀다 끌 때만 별이 움직임
+    if (mine && !mine.free && s) press = setTimeout(() => { if (drag === mine && mine.far < 8) { mine.free = true; over = s; wake(); navigator.vibrate && navigator.vibrate(18); } }, 380);
   });
   top.addEventListener("pointermove", (e) => {
     if (!V) return;
@@ -217,7 +220,7 @@ const Space = (() => {
     }
     if (!drag) return;
     drag.far += Math.abs(dx) + Math.abs(dy);
-    if (drag.held && drag.far > 9 && !drag.star && !drag.pan && drag.held !== picked) drag.star = drag.held;
+    if (drag.held && drag.free && drag.far > 9 && !drag.star && !drag.pan && drag.held !== picked) drag.star = drag.held;
     if (drag.star) {                                           // 태양을 끌면 태양계가 옮겨지고, 행성을 다른 행성에 끌면 길을 이음
       const s = drag.star, at = ground(x, y, s.group ? 0 : s.y);
       if (!at) return;
@@ -231,7 +234,8 @@ const Space = (() => {
   });
   const up = (e) => {
     if (!pointers.delete(e.pointerId)) return;
-    const d = drag; drag = null; pinch = null;
+    const d = drag; drag = null; pinch = null; clearTimeout(press);
+    if (e.pointerType === "touch") over = null;
     if (!d) return;
     if (performance.now() - d.t > 90 || d.star || d.pan) speed.yaw = speed.pitch = 0;
     if (d.star) {
@@ -352,7 +356,7 @@ const Space = (() => {
       else if (asked.state === "error") out.push(el("p", "empty", asked.note));
       else out.push(el("p", "answer", asked.answer), ...(asked.sources.length ? [el("h3", "", "근거가 된 문서"), rows([...new Set(asked.sources.map((x) => x.id ?? x.name))].map((id) => { const mine = asked.sources.filter((x) => (x.id ?? x.name) === id), d = byId.get(id), no = mine.map((x) => `[${x.i}]`).join(""); return d ? row(d, no) : el("p", "why", `${no} ${mine[0].name}`); }))] : []));
     } else if (hits) out.push(back, el("h2", "", `${hits.size}개를 찾았어요`), rows([...hits].slice(0, 60).map((d) => row(d, d.group ? "별자리" : d.info || d.hub.name))));
-    else out.push(el("h2", "", "별자리"), el("p", "fine", small ? "끌면 돌고, 두 손가락으로 다가가요. 별을 눌러 보세요." : "끌면 돌고, 굴리면 다가가요. 오른쪽 단추로 끌면 옮겨 다녀요. 태양을 끌면 자리가 바뀌고, 행성을 다른 행성에 끌면 두 문서가 이어져요."), acts(button("chip", "오늘의 발견", discover)), rows(hubs.map((h) => row(h, h.items.length))));
+    else out.push(el("h2", "", "별자리"), el("p", "fine", small ? "끌면 돌고, 두 손가락으로 다가가요. 별을 누르면 열리고, 꾹 눌러 끌면 옮기거나 이어져요." : "끌면 돌고, 굴리면 다가가요. 오른쪽 단추로 끌면 옮겨 다녀요. 태양을 끌면 자리가 바뀌고, 행성을 다른 행성에 끌면 두 문서가 이어져요."), acts(button("chip", "오늘의 발견", discover), small && button("chip", listed ? "목록 접기" : "별자리 목록", () => { listed = !listed; panel(); })), ...(small && !listed ? [] : [rows(hubs.map((h) => row(h, h.items.length)))]));      // 폰에서는 목록을 접어 은하를 넓게
     box.replaceChildren(...out); box.scrollTop = 0; size();
   }
   /* 별자리에서 이웃이 가장 많은(대표) 문서들 */
