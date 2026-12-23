@@ -4,16 +4,16 @@
 const Space = (() => {
   const top = $("galaxy-top"), g = top.getContext("2d"), calm = matchMedia("(prefers-reduced-motion: reduce)"), small = matchMedia("(max-width: 720px)").matches;
   const HOME = { yaw: .55, pitch: .66, far: small ? 3200 : 1950, x: 0, y: 0, z: 0 }, cam = { ...HOME, far: 3600, pitch: 1.1 }, aim = { ...HOME }, NEAR = 9, FAR = 3600;
-  const TEMPS = [5900, 3700, 9200, 4700, 12500, 5300, 7300, 4100, 6500, 10500], KIND = { PDF: [0, .52, .40, .30], PPT: [1, .64, .49, .34], 한글: [2, .20, .34, .44], 워드: [2, .28, .40, .34], 엑셀: [3, .50, .62, .56], 글: [3, .64, .68, .74] };
+  const TEMPS = [5900, 3700, 9200, 4700, 12500, 5300, 7300, 4100, 6500, 10500], KIND = { PDF: [0, .50, .68, .88], PPT: [1, .84, .70, .50], 한글: [2, .42, .76, .76], 워드: [2, .50, .66, .92], 엑셀: [3, .52, .80, .68], 글: [3, .74, .79, .88] };
   let art = null, broken = false, data = null, stars = [], hubs = [], byId = new Map(), ties = [];
   let picked = null, over = null, hits = null, route = null, until = 0, onlyStar = false, tray = [], asked = null, linking = null;
-  let raf = 0, last = 0, clock = 0, pace = 1, spin = true, touched = 0, W = 0, H = 0, mid = [0, 0], midAim = [0, 0], timer = 0, focal = 900, V = null, playing = 0, fresh = false;
+  let raf = 0, last = 0, clock = 0, pace = 1, spin = true, touched = 0, W = 0, H = 0, mid = [0, 0], midAim = [0, 0], timer = 0, focal = 900, V = null, playing = 0, fresh = false, drawn = 0, floorAt = 0;
   const speed = { yaw: 0, pitch: 0 }, pointers = new Map();
   let drag = null, pinch = null;
 
   const button = (cls, text, fn) => { const b = el("button", cls, text); b.type = "button"; b.addEventListener("click", fn); return b; };
   const css = (c) => { const m = Math.max(...c), v = c.map((x) => Math.round(255 * (.18 + .82 * (x / m) ** .62))); return `rgb(${v})`; };
-  const wake = () => { touched = performance.now(); };
+  const wake = () => { touched = performance.now(); if (raf === -1) next(0); };
   const saved = (() => { try { return JSON.parse(localStorage.getItem("space-moved")) || {}; } catch (e) { return {}; } })();
   const said = (e) => toast(e.detail || "하지 못했어요");
   const post = (body) => api("/api/space", body);
@@ -24,10 +24,10 @@ const Space = (() => {
     const groups = [...data.topics.map((t, i) => ({ name: t.name, about: t.about, items: data.docs.filter((d) => d.topic === i).map((d) => ({ ...d, doc: true })) })), ...data.more].filter((x) => x.items.length);
     stars = []; hubs = []; byId = new Map(); ties = [];
     groups.forEach((group, i) => {
-      const r = 205 + 610 * (i + .5) / groups.length, th = arm(r) + (i % 2) * Math.PI, c = starColor(TEMPS[i % TEMPS.length]), old = saved[group.name];
+      const r = 205 + 610 * (i + .5) / groups.length, th = arm(r) + (i % 2) * Math.PI, c = starColor(TEMPS[i % TEMPS.length]).map((v, k) => v * .42 + [.40, .60, .74][k] * .58), old = saved[group.name];
       const hub = { name: group.name, about: group.about, group: true, x: old ? old[0] : Math.cos(th) * r, y: 0, z: old ? old[1] : Math.sin(th) * r, size: 4.6 + Math.cbrt(group.items.length) * .7, c, css: css(c), n: i, tilt: [Math.sin(i * 2.1) * .32, Math.cos(i * 3.7) * .32] };
       hub.items = [...group.items].sort((a, b) => (b.t || 0) - (a.t || 0)).map((item, k) => {
-        const kind = item.doc ? KIND[item.kind] || KIND.글 : [4, .66, .54, .34], shift = ((item.id || k) * 37 % 17) / 17 - .5;
+        const kind = item.doc ? KIND[item.kind] || KIND.글 : [4, .90, .74, .46], shift = ((item.id || k) * 37 % 17) / 17 - .5;
         const star = { ...item, keys: item.keys || [], hub, n: k, css: hub.css, orbit: 13 + 7.4 * Math.sqrt(k + .6), start: k * 2.399963 + i, lean: ((k * 53 % 13) / 13 - .5) * .22, kindOf: kind[0], c: [kind[1] * (1 + shift * .3), kind[2] * (1 + shift * .1), kind[3] * (1 - shift * .3)], size: item.doc ? .8 + Math.min(1.3, Math.log10(1 + item.chars / 700) * .75) : 1.25, near: [], pull: [0, 0, 0] };
         if (item.doc) byId.set(item.id, star);
         return star;
@@ -79,10 +79,14 @@ const Space = (() => {
   }
 
   /* ---------- 한 장 ---------- */
+  /* 급할 때는 화면 주사율에 맞춰, 느긋할 때는 쉬었다가 부름 */
+  let nap = 0;
+  function next(ms) { clearTimeout(nap); if (ms < 20) raf = requestAnimationFrame(frame); else { raf = -1; nap = setTimeout(() => { raf = requestAnimationFrame(frame); }, ms - 8); } }
+  function rest() { clearTimeout(nap); raf > 0 && cancelAnimationFrame(raf); raf = 0; }
   function frame(now) {
-    raf = requestAnimationFrame(frame);
-    const busy = pointers.size || now - touched < 2500 || playing, wait = busy ? 0 : now - touched > 90000 || !document.hasFocus() ? 95 : 30;
-    if (now - last < wait) return;
+    const busy = pointers.size || now - touched < 2500 || playing, wait = busy ? Pace.busy : !document.hasFocus() ? 180 : now - touched > 60000 ? 110 : Pace.battery ? 62 : 40;
+    next(wait);
+    if (now - last < (wait < 20 ? wait : wait - 9)) return;
     const dt = Math.min(.1, (now - last) / 1000 || .03);
     last = now;
     pace += ((over && !over.group || drag && drag.star ? 0 : 1) - pace) * Math.min(1, dt * 5);       // 문서를 짚으면 궤도가 멈춰 누르기 쉬움
@@ -100,8 +104,8 @@ const Space = (() => {
     for (const k in cam) cam[k] = k === "far" ? cam.far * (aim.far / cam.far) ** ease : cam[k] + (aim[k] - cam[k]) * ease;
     mid = mid.map((v, i) => v + (midAim[i] - v) * ease);
     look();
-    if (art) paint();
-    if (art && fresh && data) { fresh = false; bench(1); if (bench(1) > 400) { broken = true; art = null; $("galaxy").hidden = true; toast("이 기기에서는 은하 그림이 무거워 이름과 목록만 보여 드려요"); } else for (let i = 0; i < 4 && art.pace(bench(3)); i++); }
+    if (art) try { if (paint()) drawn++; } catch (e) { broken = true; art = null; Report.send(e.message, e.stack); }      // 셰이더는 처음 그릴 때 확인되므로 여기서 잡음
+    if (art && fresh && data && drawn) { fresh = false; if (bench(1) > 400) { broken = true; art = null; $("galaxy").hidden = true; toast("이 기기에서는 은하 그림이 무거워 이름과 목록만 보여 드려요"); } else for (let i = 0; i < 4 && art.pace(bench(2)); i++); }
     labels();
   }
   const clampPitch = (p) => Math.max(-1.45, Math.min(1.45, p));
@@ -111,7 +115,7 @@ const Space = (() => {
     b[i + 4] = s.c[0]; b[i + 5] = s.c[1]; b[i + 6] = s.c[2]; b[i + 7] = s.group ? 9 : s.kindOf;
     const sun = s.group ? s : s.hub; b[i + 8] = sun.x; b[i + 9] = sun.y; b[i + 10] = sun.z; b[i + 11] = (s.group ? s.n : s.hub.n * 1.7 + s.n) * .37;
     s.shown = (s.shown === undefined ? 0 : s.shown) + ((hidden(s) ? 0 : dim(s)) - (s.shown || 0)) * .16;
-    b[i + 12] = focus ? 1 : hits && hits.has(s) || route && route.includes(s) ? .7 : 0; b[i + 13] = s.shown; b[i + 14] = s.star ? 1 : 0; b[i + 15] = (s.group ? 2.3 : focus ? 2.4 : 1.35) * (small ? 1.2 : 1);
+    b[i + 12] = focus ? 1 : hits && hits.has(s) || route && route.includes(s) ? .7 : 0; b[i + 13] = s.shown; b[i + 14] = s.star ? 1 : 0; b[i + 15] = (s.group ? 2.3 : focus ? 2.4 : 1.35) * (small ? .62 : 1);
   }
   function paint() {
     const all = [...stars, ...hubs]; let n = 0, m = 0;
@@ -121,29 +125,53 @@ const Space = (() => {
     const tie = (a, b, c, k, flow, bend) => { if (m >= 890 || hidden(a) || hidden(b)) return; art.ties.set([a.x, a.y, a.z, b.x, b.y, b.z, c[0] * k, c[1] * k, c[2] * k, flow, bend], m++ * 11); };
     const focus = picked && !picked.group ? picked : over && !over.group ? over : null, near = Math.max(0, Math.min(1, (900 - cam.far) / 500)) * Math.max(0, Math.min(1, (cam.far - 45) / 90));
     for (const [a, b, w] of ties) { const hot = focus === a || focus === b, k = hot ? .3 : Math.min(.07, w * .1) * near * Math.min(a.shown || 0, b.shown || 0); if (k > .002 && !route) tie(a, b, a.hub.c, k, hot ? 1 : 0, a.hub === b.hub ? .3 : 1); }
-    if (route) for (let i = 1; i < route.length; i++) tie(route[i - 1], route[i], [1, .78, .42], 1.1, 1, 1);
-    if (drag && drag.star && drag.target) tie(drag.star, drag.target, [1, .78, .42], 1.1, 1, 0);
-    art.draw({ view: V.m, focal, mid, up: V.e[1] > 0 ? 1 : -1, light: 1.12, fade: hits || route || onlyStar ? .45 : 1 - .45 * Math.max(0, Math.min(1, (420 - cam.far) / 380)) }, n, m, clock);
+    if (route) for (let i = 1; i < route.length; i++) tie(route[i - 1], route[i], [1, .76, .42], .85, 1, 1);
+    if (drag && drag.star && drag.target) tie(drag.star, drag.target, [1, .76, .42], .85, 1, 0);
+    const near_ = (a, b) => Math.max(0, Math.min(1, (cam.far - a) / (b - a))), home = picked && (picked.group ? picked : picked.hub), discs = [{ at: [0, -4, 0], lean: [0, 0], reach: 1000, rings_: 10, power: (small ? .07 : .13) * near_(260, 1100) }];
+    if (home) discs.push({ at: [home.x, home.y, home.z], lean: home.tilt, reach: 20 + 7.4 * Math.sqrt(home.items.length), rings_: 6, power: .20 * near_(25, 110) * near_(900, 500) });
+    return art.draw({ view: V.m, discs, focal, mid, up: V.e[1] > 0 ? 1 : -1, light: 1.12, fade: hits || route || onlyStar ? .45 : 1 - .45 * Math.max(0, Math.min(1, (420 - cam.far) / 380)) }, n, m, clock);
   }
   function labels() {
     const p = top.width / W, used = [];
     g.setTransform(p, 0, 0, p, 0, 0); g.clearRect(0, 0, W, H); g.textAlign = "center"; g.lineJoin = "round";
-    const all = [...hubs, ...stars].filter((s) => (s.at = hidden(s) ? null : project(s))), wall = midAim[0] < -.05 ? W - 380 : W;
+    const all = [...hubs, ...stars].filter((s) => (s.at = hidden(s) ? null : project(s))), wall = midAim[0] < -.05 ? W - 380 : W, floor = midAim[1] > .1 ? floorAt : H + 20;
     const write = (s, size, alpha, strong) => {
-      const text = s.name.length > 28 ? s.name.slice(0, 27) + "…" : s.name, x = s.at[0], y = s.at[1] + Math.max(5, s.size * s.at[2] * (s.star && s.at[2] > 4 ? 1.5 : 1.1)) + size + 2;
-      if (alpha < .06 || x < -60 || x > wall + 20 || y < 0 || y > H + 20) return;
-      g.font = `${strong ? 600 : 500} ${size}px ${FONT}`;
-      const w = g.measureText(text).width, box = [x - w / 2 - 5, y - size, x + w / 2 + 5, y + 5];
+      const x = s.at[0], y = s.at[1] + Math.max(5, s.size * s.at[2] * (s.star && s.at[2] > 4 ? 1.7 : 1.1)) + size + 2;
+      if (alpha < .06 || x < -60 || x > wall + 20 || y < 0 || y > floor) return;
+      const pic = word(s, size, strong, p), w = pic.width / p, box = [x - w / 2, y - size, x + w / 2, y + 5];
       if (!strong && used.some((u) => box[0] < u[2] && box[2] > u[0] && box[1] < u[3] && box[3] > u[1])) return;
       used.push(box);
-      g.globalAlpha = alpha; g.shadowColor = "rgba(0,0,0,.95)"; g.shadowBlur = 7; g.fillStyle = strong ? "#fff" : s.group ? "#f1e9dc" : "#d3d0cb"; g.fillText(text, x, y); g.fillText(text, x, y); g.shadowBlur = 0;
+      g.globalAlpha = alpha; g.drawImage(pic, Math.round((x - w / 2) * p) / p, Math.round((y - size - 5) * p) / p, w, pic.height / p);
     };
     if (picked && picked.at) for (const s of all) if (s !== picked && s.at && s.at[3] > picked.at[3] && Math.hypot(s.at[0] - picked.at[0], s.at[1] - picked.at[1]) < picked.size * picked.at[2] * 1.05) s.at = null;      // 고른 별 뒤에 가려진 것은 이름도 숨기고 눌리지도 않게
-    for (const s of [picked, over, linking]) if (s && s.at) write(s, 15, 1, true);
-    for (const h of hubs) if (h.at && h !== picked && h !== over && dim(h) > .2) write(h, 13, Math.min(1, dim(h) * 1.1) * Math.max(.55, Math.min(1, 1700 / h.at[3])), false);
+    for (const s of new Set([picked, over, linking])) if (s && s.at) { write(s, 15, 1, true); aimAt(s); }
+    for (const h of hubs) if (h.at && h !== picked && h !== over && dim(h) > .2) write(h, 13, Math.min(1, dim(h) * 1.1) * Math.max(small ? .9 : .6, Math.min(1, 1700 / h.at[3])), false);
     const close = stars.filter((s) => s.at && s !== picked && s !== over && dim(s) > .5 && (hits || route || s.at[2] > (small ? 3.4 : 2.7))).sort((a, b) => a.at[3] - b.at[3]).slice(0, 34);
     for (const s of close) write(s, 12, hits || route ? .95 : Math.min(.9, (s.at[2] - 2.2) / 2), false);
     g.globalAlpha = 1;
+  }
+  /* 이름표는 한 번 그려 두고 옮겨 붙이기만 함 (글자 그림자가 가장 느린 일이었음) */
+  const words_ = new Map();
+  function word(s, size, strong, p) {
+    const text = s.name.length > 28 ? s.name.slice(0, 27) + "…" : s.name, key = `${text}|${size}|${strong}|${!!s.group}|${p}`;
+    let pic = words_.get(key);
+    if (pic) return pic;
+    if (words_.size > 500) words_.clear();
+    pic = document.createElement("canvas"); const c = pic.getContext("2d"), font = `${strong ? 600 : 500} ${size}px ${FONT}`;
+    c.font = font; pic.width = Math.ceil((c.measureText(text).width + 14) * p); pic.height = Math.ceil((size + 16) * p);
+    c.scale(p, p); c.font = font; c.shadowColor = "rgba(0, 4, 10, .95)"; c.shadowBlur = 7 * p; c.fillStyle = strong ? "#fff" : s.group ? "#dfeefa" : "#b9cad8"; c.fillText(text, 7, size + 5); c.fillText(text, 7, size + 5);
+    words_.set(key, pic);
+    return pic;
+  }
+  /* 고른 별을 겨누는 모서리 표시와 짧은 정보 */
+  function aimAt(s) {
+    const [x, y, k] = s.at, r = Math.max(13, s.size * k * (s.group || s.star ? 2.25 : 1.3)), t = Math.min(16, r * .35);
+    if (r > Math.min(W, H) * .6) return;
+    g.globalAlpha = s === picked ? .8 : .55; g.strokeStyle = s === linking ? "#ffcf87" : "#a9d6f5"; g.lineWidth = 1.2; g.beginPath();
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.moveTo(x + a * r, y + b * (r - t)); g.lineTo(x + a * r, y + b * r); g.lineTo(x + a * (r - t), y + b * r); }
+    g.stroke();
+    const info = s.group ? `${s.items.length}개` : s.doc ? `${s.kind} · ${s.chars.toLocaleString()}자` : s.info;
+    if (info && r > 24) { g.beginPath(); g.moveTo(x + r, y - r); g.lineTo(x + r + 16, y - r - 12); g.lineTo(x + r + 34, y - r - 12); g.stroke(); g.textAlign = "left"; g.font = `500 11px ${FONT}`; g.fillStyle = "#a9d6f5"; g.fillText(info.slice(0, 30), x + r + 38, y - r - 8); g.textAlign = "center"; }
   }
   const FONT = '"Noto Sans KR", "Segoe UI Variable Display", "Malgun Gothic", sans-serif';
 
@@ -160,7 +188,7 @@ const Space = (() => {
     let best = null, how = touch ? 26 : 14;
     for (const s of [...hubs, ...stars]) {
       if (!s.at || s === skip || dim(s) < .2) continue;
-      const r = Math.max(s.size * s.at[2], 2), d = Math.hypot(s.at[0] - x, s.at[1] - y) - Math.min(r, 400), score = d < 0 ? -1000 + s.at[3] : d;
+      const r = Math.max(s.size * s.at[2], 2), d = Math.hypot(s.at[0] - x, s.at[1] - y) - Math.min(r, 400), edge = s.group && s.at[3] > 420 ? d - 9 : d, score = d < 0 && r > 6 ? -1000 + s.at[3] : edge;      // 멀리서는 문서 점보다 태양이 먼저 잡힘
       if (score < how) { how = score; best = s; }
     }
     return best;
@@ -371,21 +399,23 @@ const Space = (() => {
   function size() {
     const r = top.getBoundingClientRect();
     if (!r.width) return;
-    const p = Math.min(small ? 1.5 : 1.4, devicePixelRatio || 1);
+    const p = Math.min(1.5, devicePixelRatio || 1);
     if (r.width !== W || r.height !== H) { W = r.width; H = r.height; top.width = Math.round(W * p); top.height = Math.round(H * p); }
     focal = Math.min(W, H) * 1.12 + 90;
-    if (art) art.size(W, H, p);
+    if (art) art.size(W, H, Math.min(p, Pace.battery ? 1 : 1.25));
     const info = $("space-info"), box = info.hidden ? null : info.getBoundingClientRect(), narrow = W < 720;
+    floorAt = box ? box.top - r.top - 4 : H;
     midAim = [box && !narrow ? (box.left - r.left) / W - 1 : 0, box && narrow ? 1 - (box.top - r.top + 96) / H : -.03];
   }
+  addEventListener("pace", () => screen === "space" && size());
   addEventListener("resize", () => screen === "space" && size());
   $("galaxy").addEventListener("webglcontextlost", (e) => { e.preventDefault(); art = null; });
   $("galaxy").addEventListener("webglcontextrestored", () => { start(); });
-  function start() { try { art = Galaxy($("galaxy"), small); W = 0; fresh = true; size(); } catch (e) { broken = true; Report.send(e.message, e.stack); } }
+  function start() { try { art = Galaxy($("galaxy"), small); W = 0; fresh = true; drawn = 0; size(); } catch (e) { broken = true; Report.send(e.message, e.stack); } }
 
   async function poll() {
     clearTimeout(timer);
-    if (screen !== "space" || document.hidden) { cancelAnimationFrame(raf); raf = 0; if (screen !== "space") playing && stop(); return; }
+    if (screen !== "space" || document.hidden) { rest(); if (screen !== "space") playing && stop(); return; }
     if (!art && !broken) start();
     size();
     if (!raf) { last = 0; wake(); raf = requestAnimationFrame(frame); }
@@ -401,5 +431,5 @@ const Space = (() => {
   }
   document.addEventListener("visibilitychange", poll);
   function bench(n = 20) { if (!art || !V) return 0; const px = new Uint8Array(4), gl = art.gl, t = performance.now(); for (let i = 0; i < n; i++) { paint(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return +((performance.now() - t) / n).toFixed(1); }
-  return { poll, bench, get stats() { return { stars: stars.length, hubs: hubs.length, lines: ties.length, W, H, art: !!art, quality: art && +art.quality.toFixed(2) }; }, at: (name) => { const s = [...hubs, ...stars].find((x) => x.name.includes(name)); return s && s.at && s.at.map(Math.round); }, select: (name) => select([...hubs, ...stars].find((s) => s.name.includes(name))) };
+  return { poll, bench, get stats() { return { stars: stars.length, hubs: hubs.length, lines: ties.length, W, H, drawn, art: !!art, quality: art && +art.quality.toFixed(2) }; }, at: (name) => { const s = [...hubs, ...stars].find((x) => x.name.includes(name)); return s && s.at && s.at.map(Math.round); }, select: (name) => select([...hubs, ...stars].find((s) => s.name.includes(name))) };
 })();

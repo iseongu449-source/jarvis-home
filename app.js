@@ -17,8 +17,16 @@ const ME = Math.random().toString(36).slice(2, 12);      // 어느 기기가 화
 let viewed = null;
 let screen = "today", data = null, offset = 0, back = null, backTimer = 0, last = "idle";
 let core = null;
-try { core = window.JarvisCore($("core")); } catch (e) { console.error(e); }
-window.jarvisCore = core;
+/* 입자 코어는 자비스 화면을 처음 열 때 만듦 (홈이 빨리 뜨게) */
+let coreTried = false;
+function wakeCore() {
+  if (coreTried) return;
+  coreTried = true;
+  try { core = window.JarvisCore($("core")); } catch (e) { console.error(e); }
+  window.jarvisCore = core;
+  if (core && themed) core.setTones(themed.split(","));
+  dispatchEvent(new Event("resize"));                    // 화면 가운데 자리를 다시 알려 줌
+}
 
 /* 글자는 항상 textContent 로만 넣음 (할 일 제목 등은 밖에서 온 글) */
 function el(tag, cls, text) {
@@ -121,6 +129,8 @@ function go(name, auto) {
   Care.poll();
   Orbit.run();
   if (name === "voice" || name === "war") {
+    wakeCore();
+    if (!ticking) audioTick();
     core && core.start();
     name === "voice" ? autoMic() : stopMic();
   } else {
@@ -642,9 +652,11 @@ function micBands() {
   });
 }
 
-function audioTick() {
+let ticking = false;
+function audioTick() {                       // 자비스 화면에 있을 때만 돎
+  ticking = !!core && screen === "voice";
+  if (!ticking) return;
   requestAnimationFrame(audioTick);
-  if (!core || screen !== "voice") return;
   const v = data ? data.voice_state : { state: "idle" };
   let bands = [0, 0, 0];
   if (v.state === "speak") {
@@ -779,7 +791,6 @@ window.JarvisOpen = (to) => {        // 안드로이드 앱의 위젯 버튼에�
   else if (NAMES.includes(to)) go(to);
 };
 if (window.JarvisApp) JarvisOpen(JarvisApp.want());
-audioTick();
 poll();
 setInterval(render, 5000);
 };

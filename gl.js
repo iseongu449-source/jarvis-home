@@ -2,25 +2,32 @@
 /* WebGL2 공통 도구: 은하(galaxy.js)와 홈의 행성(orbit.js)이 함께 씀 */
 const GLKit = (gl) => {
   gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
+  /* 셰이더 준비는 브라우저가 뒤에서 함. 다 되었는지 물어보고, 될 때까지 그리지 않아 화면이 멈칫하지 않음 */
+  const side = gl.getExtension("KHR_parallel_shader_compile"), made = [], ready_ = () => !side || gl.isContextLost() || made.every((p) => gl.getProgramParameter(p, side.COMPLETION_STATUS_KHR));
   function program(vs, fs) {
     const p = gl.createProgram();
+    made.push(p);
     for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
       const s = gl.createShader(type);
       gl.shaderSource(s, "#version 300 es\nprecision highp float;\nprecision highp sampler2D;\n" + src);
       gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error("shader " + gl.getShaderInfoLog(s));
       gl.attachShader(p, s);
     }
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error("link " + gl.getProgramInfoLog(p));
     const u = {}, units = {};
-    for (let i = 0; i < (gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0); i++) {
+    let ready = false;
+    function check() {                                          // 처음 쓸 때 확인함: 그동안 브라우저가 여러 셰이더를 나란히 준비해 화면이 멈칫하지 않음
+      ready = true;
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error("shader " + gl.getAttachedShaders(p).map((s) => gl.getShaderInfoLog(s)).join(" ") + gl.getProgramInfoLog(p));
+      for (let i = 0; i < (gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0); i++) {
       const info = gl.getActiveUniform(p, i), name = info.name.replace("[0]", "");
       u[name] = [gl.getUniformLocation(p, info.name), info.type];
       if (info.type === gl.SAMPLER_2D) units[name] = Object.keys(units).length;
+      }
     }
     /* 이름으로 값을 넣음. 텍스처는 저절로 번호를 매김 */
     return (values = {}) => {
+      ready || check();
       gl.useProgram(p);
       for (const k in values) {
         if (!u[k]) continue;
@@ -89,10 +96,14 @@ const GLKit = (gl) => {
   /* 필름처럼 밝은 곳을 눌러 담음 (ACES 근사) + 띠 현상 막는 미세한 알갱이 */
   const TONE = `vec3 film(vec3 x) { x = clamp(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), 0.0, 1.0); return pow(x, vec3(1.0 / 2.2)); }
     float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453) - .5; }`;
-  return { program, target, full, bloom, QUAD, NOISE, TONE, none };
+  return { ready: ready_, program, target, full, bloom, QUAD, NOISE, TONE, none };
 };
 /* 흑체 온도(K) → 빛 색 0~1. 별 색을 눈대중이 아니라 온도로 정함 */
 function starColor(k) {
   const t = k / 100, c = (v) => Math.max(0, Math.min(255, v)) / 255;
   return [t <= 66 ? 1 : c(329.7 * (t - 60) ** -.1332), t <= 66 ? c(99.47 * Math.log(t) - 161.12) : c(288.12 * (t - 60) ** -.0755), t >= 66 ? 1 : t <= 19 ? 0 : c(138.52 * Math.log(t - 10) - 305.04)].map((v) => v ** 1.6);      // 빛의 세기로
 }
+/* 한 장 그리는 간격(ms). 화면이 120Hz 라도 60장까지만, 배터리로 쓸 때는 30장까지만 */
+const Pace = { battery: false, get busy() { return this.battery ? 32 : 15.5; } };
+/* 충전기를 빼거나 꽂으면 바로 바뀜 */
+navigator.getBattery && navigator.getBattery().then((b) => { const see = () => { Pace.battery = !b.charging; dispatchEvent(new Event("pace")); }; see(); b.addEventListener("chargingchange", see); }, () => {});

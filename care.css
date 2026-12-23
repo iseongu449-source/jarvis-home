@@ -4,7 +4,7 @@
 #galaxy-top { touch-action: none; cursor: grab; outline: 0; }
 #galaxy-top:active { cursor: grabbing; }
 #galaxy-top:focus-visible { box-shadow: inset 0 0 0 2px var(--gold); }
-#space .glass { background: linear-gradient(165deg, rgba(34, 34, 42, .62), rgba(12, 12, 18, .72)); backdrop-filter: blur(18px) saturate(130%); border-color: rgba(255, 255, 255, .09); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 -1px 0 rgba(0, 0, 0, .4), 0 18px 50px rgba(0, 0, 0, .5); }
+#space .glass { background: linear-gradient(165deg, rgba(17, 25, 36, .88), rgba(7, 11, 18, .92)); backdrop-filter: none; border-color: rgba(150, 205, 245, .16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 -1px 0 rgba(0, 0, 0, .4), 0 18px 50px rgba(0, 0, 0, .5); }
 .space-top { position: absolute; left: var(--pad); top: var(--pad); display: flex; flex-direction: column; gap: 14px; pointer-events: none; width: min(440px, calc(100% - 2 * var(--pad))); }
 .space-top .ask, .space-top button { pointer-events: auto; }
 .space-top h1, .space-top .eyebrow { text-shadow: 0 2px 16px #000; }
@@ -105,3 +105,4 @@ body.world .glass { background: linear-gradient(165deg, rgba(34, 35, 44, .60), r
 .dest summary { cursor: pointer; padding: 6px 0; }
 .dest summary h3 { display: inline-flex; margin-left: 4px; }
 #space .eyebrow { color: #ddd8cf; }
+body.world { --dim: #b8b1a6; }
