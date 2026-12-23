@@ -207,6 +207,8 @@ function render() {
         unread ? "할 일을 읽는 중이에요…" : "남은 일이 없어요");
     }
     renderSky(data.weather);
+    renderDeck(data.pc);
+    renderDdays(data.ddays || []);
     const going = (data.claude || []).filter((c) => c.state !== "done");
     if (changed("today-log", [log, going, size, !data.weather])) fit($("today-log"), [...going.map(claudeRow), ...[...log].reverse().map(logRow)], "아직 기록된 작업이 없어요");
   }
@@ -259,6 +261,7 @@ function render() {
     if (changed("pro", data.status.proactive)) {
       $("pro-list").replaceChildren(...PRO.map(([key, name, desc]) => option(name, desc, data.status.proactive[key], () => api("/api/action", { name: "proactive", key }).then(soon, () => toast("바꾸지 못했어요")))));
     }
+    if (changed("permits", data.permits)) $("permit-list").replaceChildren(...(data.permits || []).map((p) => option(p.name, p.why, p.on, () => api("/api/action", { name: "permission", key: p.key }).then(soon, () => toast("바꾸지 못했어요")))));
     if (changed("set", [data.motion, data.hud, data.face, micWant])) $("set-list").replaceChildren(
       option("손동작·얼굴 인식", "카메라로 손동작 명령과 잠금 화면을 써요", data.motion, () => act("camera")),
       option("바탕 화면 카드", "왼쪽 아래 작은 창", data.hud, () => act("hud")),
@@ -409,6 +412,59 @@ function renderTalk(talk) {
   if (!talk.length) log.append(el("li", "empty", "아직 나눈 대화가 없어요. 자비스를 켜 둔 동안의 대화만 보여요."));
   log.scrollTop = log.scrollHeight;
 }
+
+/* 빠른 조작: 이 PC 의 소리·밝기·음악·창. 폰에서 눌러도 노트북이 바뀜 */
+let holding = 0;                                          // 막대를 움직이는 중에는 서버의 값으로 되돌리지 않음
+function renderDeck(pc) {
+  $("deck").hidden = !pc || (pc.volume === null && pc.bright === null);
+  if (!pc || Date.now() < holding) return;
+  for (const [id, value] of [["deck-volume", pc.volume], ["deck-bright", pc.bright]]) {
+    $(id).disabled = value === null;
+    $(id).value = value === null ? 0 : value;
+    $(id + "-n").textContent = value === null ? "–" : value;
+  }
+  $("deck-light").hidden = pc.bright === null;
+  $("deck-mute").setAttribute("aria-pressed", !!pc.mute);
+  $("deck-sound").setAttribute("href", pc.mute ? "#i-quiet" : "#i-sound");
+}
+async function doPc(op, value) {
+  try {
+    const r = await api("/api/pc", value === undefined ? { op } : { op, value });
+    if (value === undefined) toast(r.message);
+    data.pc = r.pc;
+    renderDeck(r.pc);
+  } catch (e) { toast(e.detail || "하지 못했어요"); }
+}
+document.querySelectorAll("[data-pc]").forEach((b) => b.addEventListener("click", () => doPc(b.dataset.pc)));
+for (const [id, op] of [["deck-volume", "volume"], ["deck-bright", "bright"]]) {
+  let timer = 0;
+  $(id).addEventListener("input", () => {
+    holding = Date.now() + 2500;
+    $(id + "-n").textContent = $(id).value;
+    clearTimeout(timer);
+    timer = setTimeout(() => doPc(op, +$(id).value), 120);
+  });
+}
+
+function renderDdays(rows) {
+  if (!changed("ddays", rows)) return;
+  const add = el("button", "chip", "+ D-day");
+  add.addEventListener("click", () => { $("dday-form").reset(); $("dday").showModal(); });
+  $("ddays").replaceChildren(...rows.slice(0, innerWidth > 1000 ? 3 : 5).map((d) => {
+    const box = el("div", "glass dday" + (d.left <= 7 && d.left >= 0 ? " near" : "")), x = el("button", "", "×");
+    x.setAttribute("aria-label", `${d.title} 지우기`);
+    x.addEventListener("click", () => api("/api/dday", { op: "delete", id: d.id }).then((r) => { renderDdays(r.ddays); toast(`지웠어요 · ${d.title}`, "되돌리기", () => api("/api/dday", { op: "add", title: d.title, date: d.date }).then((back) => renderDdays(back.ddays))); }, () => toast("지우지 못했어요")));
+    box.title = d.date;
+    box.append(el("b", "", d.left > 0 ? `D-${d.left}` : d.left === 0 ? "D-day" : `D+${-d.left}`), el("span", "", d.title), x);
+    return box;
+  }), add);
+}
+$("dday-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target.elements;
+  try { renderDdays((await api("/api/dday", { op: "add", title: f.title.value, date: f.date.value })).ddays); $("dday").close(); } catch (err) { toast(err.detail || "더하지 못했어요"); }
+});
+$("dday").addEventListener("click", (e) => { if (e.target === $("dday")) $("dday").close(); });
 
 /* 이름·설명과 스위치 한 줄. on 이 null 이면 스위치 대신 버튼 */
 function option(name, desc, on, run, label) {
@@ -697,7 +753,7 @@ $("command").addEventListener("submit", async (e) => {
 });
 
 addEventListener("keydown", (e) => {
-  if (e.isComposing || $("edit").open || $("when").open || $("find").open) return;
+  if (e.isComposing || $("edit").open || $("when").open || $("dday").open || $("find").open) return;
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { if (e.key === "Escape") e.target.blur(); return; }
   if (e.ctrlKey || e.altKey || e.metaKey) return;
   if (e.key === "Escape") { if (!Lab.FAR) act("close"); }

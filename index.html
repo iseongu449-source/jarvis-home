@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>자비스 홈</title>
 <link rel="icon" type="image/png" sizes="256x256" href="./icon.png">
-<link rel="stylesheet" href="./app.css?v=577a83a2">
-<link rel="stylesheet" href="./lab.css?v=577a83a2">
+<link rel="stylesheet" href="./app.css?v=6e4042a8">
+<link rel="stylesheet" href="./lab.css?v=6e4042a8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://ntfy.sh https://*.trycloudflare.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -23,6 +23,13 @@
     </linearGradient>
   </defs>
   <symbol id="i-today" viewBox="0 0 24 24"><path d="M6.5 15a5.5 5.5 0 0 1 11 0"/><path d="M2.5 18.5h19M7 21.5h10M12 3.5v2.8M4.6 7.6l1.9 1.9M19.4 7.6l-1.9 1.9"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M4.500 6v12l8-6zM15.500 6v12M19.500 6v12"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M5.500 6v12l9-6zM18.500 6v12"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18.500 6v12l-9-6zM5.500 6v12"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/></symbol>
+  <symbol id="i-quiet" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-desk" viewBox="0 0 24 24"><rect x="3.500" y="4.500" width="17" height="12" rx="2"/><path d="M12 7.500v5.500M9.500 11l2.500 2.500 2.500-2.500M8.500 20h7"/></symbol>
   <symbol id="i-core" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6"/><path d="M12 3.2a8.8 8.8 0 0 1 8.8 8.8M12 20.8A8.8 8.8 0 0 1 3.2 12"/><path d="M12 6.6a5.4 5.4 0 0 0-5.4 5.4M17.4 12a5.4 5.4 0 0 1-5.4 5.4"/><circle cx="19" cy="4.8" r=".9"/></symbol>
   <symbol id="i-tasks" viewBox="0 0 24 24"><path d="M3.5 6.5l1.9 1.9 3.4-3.8M3.5 16.5l1.9 1.9 3.4-3.8M12 7h8.5M12 17h8.5M12 12h5"/></symbol>
   <symbol id="i-log" viewBox="0 0 24 24"><path d="M6 3.5v3M6 11.5v1M6 17.5v3"/><circle cx="6" cy="9" r="2.2"/><circle cx="6" cy="15" r="2.2"/><path d="M11.5 9h9M11.5 15h6"/></symbol>
@@ -94,13 +101,27 @@
       <div class="now"><p class="clock" id="clock"></p><p class="weather" id="weather"></p></div>
     </header>
     <div class="news" id="t-news" hidden></div>
+    <div class="tools">
+    <div class="glass deck" id="deck" role="group" aria-label="빠른 조작" hidden>
+      <div class="deck-keys">
+        <button class="round" data-pc="prev" aria-label="이전 곡" title="이전 곡"><svg class="ic"><use href="#i-prev"/></svg></button>
+        <button class="round" data-pc="play" aria-label="재생 또는 멈춤" title="재생 또는 멈춤"><svg class="ic"><use href="#i-play"/></svg></button>
+        <button class="round" data-pc="next" aria-label="다음 곡" title="다음 곡"><svg class="ic"><use href="#i-next"/></svg></button>
+      </div>
+      <div class="deck-bar"><button class="round" id="deck-mute" data-pc="mute" aria-pressed="false" aria-label="소리 끄기" title="소리 끄기"><svg class="ic"><use id="deck-sound" href="#i-sound"/></svg></button><input type="range" id="deck-volume" min="0" max="100" aria-label="소리 크기"><output id="deck-volume-n"></output></div>
+      <div class="deck-bar" id="deck-light"><svg class="ic" aria-hidden="true"><use href="#i-clear"/></svg><input type="range" id="deck-bright" min="0" max="100" aria-label="화면 밝기"><output id="deck-bright-n"></output></div>
+      <div class="deck-keys">
+        <button class="round" data-pc="desktop" aria-label="창 모두 내리기" title="창 모두 내리기"><svg class="ic"><use href="#i-desk"/></svg></button>
+        <button class="round" data-pc="lock" aria-label="윈도우 잠금" title="윈도우 잠금"><svg class="ic"><use href="#i-lock"/></svg></button>
+      </div>
+    </div>
+    <div class="ddays" id="ddays"></div>
+    </div>
     <div class="today-grid">
       <article class="glass card focus">
-        <div class="title"><h2>지금 할 일</h2><button class="link" data-go="tasks">모두 보기</button></div>
+        <div class="title"><h2>지금 할 일</h2><p class="counts">남은 일 <b id="n-open">–</b> · 기한 지남 <b id="n-late">–</b></p><button class="link" data-go="tasks">모두 보기</button></div>
         <ul class="list" id="today-tasks"></ul>
       </article>
-      <article class="glass card stat"><p>남은 일</p><strong id="n-open">–</strong></article>
-      <article class="glass card stat"><p>기한 지남</p><strong id="n-late">–</strong></article>
       <article class="glass card sky" id="sky" aria-label="날씨" hidden>
         <div class="sky-now"><svg class="ic"><use id="sky-icon" href="#i-clear"/></svg><strong id="sky-temp"></strong><div><p id="sky-name"></p><small id="sky-more"></small></div></div>
         <ul class="sky-row" id="sky-hours"></ul>
@@ -293,6 +314,7 @@
     <div class="pair">
       <article class="glass card"><h2>켜고 끄기</h2><div id="set-list"></div></article>
       <article class="glass card"><div class="title"><h2>먼저 챙기기</h2><button class="link" data-action="briefNow">지금 브리핑</button></div><div id="pro-list"></div></article>
+      <article class="glass card pc-only"><h2>자비스 권한</h2><p class="fine">끄면 자비스가 그 일을 하지 않아요. 파일 삭제와 PC 끄기는 켜 두어도 할 때마다 물어봐요.</p><div id="permit-list"></div></article>
     </div>
   </section>
   <button class="glass job-pill" id="job-pill" data-go="voice" hidden></button>
@@ -303,6 +325,11 @@
   <form id="find-form"><svg class="ic"><use href="#i-search"/></svg><input id="find-text" maxlength="300" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="find-list" aria-label="하고 싶은 일" placeholder="하고 싶은 일을 말하듯 적어 보세요"></form>
   <ul id="find-list" role="listbox" aria-label="찾은 기능"></ul>
   <p class="fine" id="find-note"></p>
+</dialog>
+
+<dialog id="dday" class="glass" aria-label="D-day 더하기">
+  <p>며칠 남았는지 볼 날</p>
+  <form class="row2" id="dday-form"><input name="title" maxlength="30" required autocomplete="off" aria-label="이름" placeholder="예) 기말고사"><input type="date" name="date" required aria-label="날짜"><button class="talk">더하기</button></form>
 </dialog>
 
 <dialog id="when" class="glass" aria-label="날짜 바꾸기">
@@ -332,12 +359,12 @@
     </div>
   </form>
 </dialog>
-<script src="./crypto.js?v=577a83a2"></script>
-<script src="./phone.js?v=577a83a2"></script>
-<script src="./lib.js?v=577a83a2"></script>
-<script src="./core.js?v=577a83a2"></script>
-<script src="./todo.js?v=577a83a2"></script>
-<script src="./app.js?v=577a83a2"></script>
-<script src="./lab.js?v=577a83a2"></script>
+<script src="./crypto.js?v=6e4042a8"></script>
+<script src="./phone.js?v=6e4042a8"></script>
+<script src="./lib.js?v=6e4042a8"></script>
+<script src="./core.js?v=6e4042a8"></script>
+<script src="./todo.js?v=6e4042a8"></script>
+<script src="./app.js?v=6e4042a8"></script>
+<script src="./lab.js?v=6e4042a8"></script>
 </body>
 </html>

@@ -101,6 +101,9 @@ const Lab = (() => {
     ["tasks", "할 일", "할 일 추가·완료·날짜 바꾸기, 달력", "tasks", "투두 todo 숙제 과제 수행평가 일정 달력 캘린더 마감 추가 체크리스트 계획 클래스룸", () => go("tasks")],
     ["pomo", "집중 타이머", "25분 집중, 5분 휴식", "tasks", "뽀모도로 포모도로 타이머 25분 공부 시간", () => go("tasks")],
     ["today", "오늘", "날씨, 지금 할 일, 최근 작업", "today", "홈 첫 화면 날씨 기온 비 우산 요약 대시보드", () => go("today")],
+    ["deck", "빠른 조작", "소리·밝기·음악·창을 바로 바꿔요", "sound", "볼륨 음량 음소거 노래 다음 곡 멈춰 화면 밝게 어둡게 잠금 바탕화면", () => go("today")],
+    ["dday", "D-day", "시험이나 약속까지 며칠 남았는지 봐요", "date", "디데이 시험 기말 중간 수능 모의고사 남은 날 카운트다운", () => { go("today"); $("dday-form").reset(); $("dday").showModal(); }],
+    ["permits", "자비스 권한", "자비스가 할 수 있는 일을 켜고 꺼요", "control", "허용 금지 막기 파일 위치 클립보드 전원 보안", () => go("control")],
     ["memory", "기억", "자비스가 기억한 것을 보고 고쳐요", "memory", "메모 메모리 취향 기억해 잊어 노트 저장한 것", () => go("memory"), "", 2],
     ["projects", "프로젝트", "내가 만든 앱과 문서를 열어요", "apps", "내가 만든 것 앱 열기 폴더 파일 작품 실행", () => go("projects"), "", 2],
     ["status", "PC 와 연결 상태", "CPU·배터리·인터넷·자가 점검을 봐요", "pulse", "느려 성능 메모리 배터리 네트워크 와이파이 속도 연결 오류 점검 카카오 토큰", () => go("status")],
@@ -200,7 +203,7 @@ const Lab = (() => {
 
   function hub() {
     if (!changed("hub", [state.radar.on, state.timeline])) return;
-    $("hub").replaceChildren(...ITEMS.filter((i) => !["today", "voice", "tasks", "log", "control", "listen", "pomo", "brief", "enroll"].includes(i.id)).map((i) => {      // 막대나 설정에 이미 있는 것은 뺌 (찾기에는 나옴)
+    $("hub").replaceChildren(...ITEMS.filter((i) => !["today", "voice", "tasks", "log", "control", "listen", "pomo", "brief", "enroll", "deck", "dday", "permits"].includes(i.id)).map((i) => {      // 막대나 설정에 이미 있는 것은 뺌 (찾기에는 나옴)
       const b = button("glass tile", undefined, i.run), name = el("b", "", i.name);
       if (i.tag && (i.id === "radar" ? state.radar.on : state.timeline)) name.append(el("i", "", "늘 켜짐"));
       b.append(icon(i.ic), name, el("em", "", i.desc));
