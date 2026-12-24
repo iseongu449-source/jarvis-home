@@ -56,6 +56,7 @@ const Usage = (() => {
   async function poll() {
     clearTimeout(timer);
     if (screen !== "usage" || document.hidden || (window.Remote && !Remote.base)) return;
+    if (!got) $("usage-count").textContent = "기록을 세는 중이에요… 처음에는 몇 초 걸려요";
     try { got = await api("/api/usage"); if (span) pick(span); draw(drawn); }
     catch (e) { if (e instanceof TypeError && !/fetch/i.test(e.message)) Report.send(e.message, e.stack); }      // 연결 끊김은 app.js 가 알림
     timer = setTimeout(poll, 15000);

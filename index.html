@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>자비스 홈</title>
 <link rel="icon" type="image/png" sizes="256x256" href="./icon.png">
-<link rel="stylesheet" href="./app.css?v=2110c50c">
-<link rel="stylesheet" href="./lab.css?v=2110c50c">
-<link rel="stylesheet" href="./desk.css?v=2110c50c">
-<link rel="stylesheet" href="./big.css?v=2110c50c">
-<link rel="stylesheet" href="./care.css?v=2110c50c">
+<link rel="stylesheet" href="./app.css?v=f3deab27">
+<link rel="stylesheet" href="./lab.css?v=f3deab27">
+<link rel="stylesheet" href="./desk.css?v=f3deab27">
+<link rel="stylesheet" href="./big.css?v=f3deab27">
+<link rel="stylesheet" href="./care.css?v=f3deab27">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://ntfy.sh https://*.trycloudflare.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -115,7 +115,7 @@
 
   <section id="today" aria-label="오늘">
     <header>
-      <div><p class="eyebrow" id="date"></p><h1 id="greet"></h1></div>
+      <div><p class="eyebrow"><span id="date"></span><button class="fit" id="fit" data-go="status" hidden></button></p><h1 id="greet"></h1></div>
       <button class="seek glass" data-find><svg class="ic"><use href="#i-search"/></svg><span>기능 찾기 · 무엇이든 적어 보세요</span><kbd>Ctrl K</kbd></button>
       <div class="now"><p class="clock" id="clock"></p><p class="weather" id="weather"></p></div>
     </header>
@@ -193,6 +193,7 @@
   <section id="tasks" aria-label="할 일" hidden>
     <header>
       <div><p class="eyebrow" id="t-at"></p><h1>할 일</h1></div>
+      <div class="t-week"><p>최근 7일<br>끝낸 일</p><ol id="t-week"></ol></div>
       <div class="actions">
         <button class="pill glass" id="cls-sync"><svg class="ic"><use href="#i-refresh"/></svg><span>Classroom 동기화</span></button>
         <button class="pill glass" data-action="todoApp"><svg class="ic"><use href="#i-tasks"/></svg><span>할 일 앱 열기</span></button>
@@ -232,6 +233,7 @@
   <section id="memory" aria-label="기억" hidden>
     <header><div><p class="eyebrow" id="m-sum"></p><h1>기억</h1></div>
       <input id="m-search" type="search" autocomplete="off" aria-label="기억 검색" placeholder="검색"></header>
+    <form class="ask glass" id="m-add"><svg class="ic"><use href="#i-memory"/></svg><input id="m-new" maxlength="500" autocomplete="off" aria-label="새 기억" placeholder="자비스가 기억할 것을 적어 주세요 · 예) 수학 학원은 화·목 7시"><button class="talk">기억하기</button></form>
     <div class="notes" id="notes"></div>
   </section>
 
@@ -257,12 +259,13 @@
       <article class="glass card"><div class="title"><h2 id="day-name"></h2><div class="row2" id="day-filter"></div></div><ol class="timeline" id="timeline"></ol></article>
       <aside class="glass card"><h2>많이 쓴 프로그램</h2><div class="bars" id="day-bars"></div>
         <p class="fine">이 PC 에만 90일 동안 적어요. 은행·로그인·시크릿 창과 메신저의 창 제목은 적지 않아요. 되짚기를 누르면 그 기간의 기록이 Claude 에 보내져요.</p>
-        <button class="chip danger" id="day-delete">이 날 기록 지우기</button></aside>
+        <div class="row2"><button class="chip" id="day-copy">이 날 기록 복사</button><button class="chip danger" id="day-delete">이 날 기록 지우기</button></div></aside>
     </div>
   </section>
 
   <section id="lab" aria-label="기능" hidden>
     <header><div><p class="eyebrow">자비스가 할 수 있는 일</p><h1>기능</h1></div></header>
+    <div class="often" id="often" hidden></div>
     <div class="hub" id="hub"></div>
   </section>
 
@@ -497,21 +500,21 @@
     </div>
   </form>
 </dialog>
-<script src="./crypto.js?v=2110c50c"></script>
-<script src="./phone.js?v=2110c50c"></script>
-<script src="./lib.js?v=2110c50c"></script>
-<script src="./gl.js?v=2110c50c"></script>
-<script src="./cores.js?v=2110c50c"></script>
-<script src="./todo.js?v=2110c50c"></script>
-<script src="./app.js?v=2110c50c"></script>
-<script src="./lab.js?v=2110c50c"></script>
-<script src="./desk.js?v=2110c50c"></script>
-<script src="./big.js?v=2110c50c"></script>
-<script src="./orbit.js?v=2110c50c"></script>
-<script src="./aura.js?v=2110c50c"></script>
-<script src="./hand.js?v=2110c50c"></script>
-<script src="./brain.js?v=2110c50c"></script>
-<script src="./care.js?v=2110c50c"></script>
-<script src="./usage.js?v=2110c50c"></script>
+<script src="./crypto.js?v=f3deab27"></script>
+<script src="./phone.js?v=f3deab27"></script>
+<script src="./lib.js?v=f3deab27"></script>
+<script src="./gl.js?v=f3deab27"></script>
+<script src="./cores.js?v=f3deab27"></script>
+<script src="./todo.js?v=f3deab27"></script>
+<script src="./app.js?v=f3deab27"></script>
+<script src="./lab.js?v=f3deab27"></script>
+<script src="./desk.js?v=f3deab27"></script>
+<script src="./big.js?v=f3deab27"></script>
+<script src="./orbit.js?v=f3deab27"></script>
+<script src="./aura.js?v=f3deab27"></script>
+<script src="./hand.js?v=f3deab27"></script>
+<script src="./brain.js?v=f3deab27"></script>
+<script src="./care.js?v=f3deab27"></script>
+<script src="./usage.js?v=f3deab27"></script>
 </body>
 </html>

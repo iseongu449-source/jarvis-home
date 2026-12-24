@@ -3,6 +3,8 @@
 const $ = (id) => document.getElementById(id);
 const NAMES = ["today", "voice", "tasks", "log", "lab", "control",      // 앞의 여섯은 왼쪽 막대와 숫자 키 1~6
   "projects", "memory", "status", "radar", "council", "compare", "war", "link", "study", "plan", "write", "auto", "files", "report", "mission", "know", "brain", "mode", "care", "tidy", "vault", "usage"];
+const RAIL = NAMES.slice(0, 6);
+const often = () => { try { return JSON.parse(localStorage.getItem("often")) || {}; } catch (e) { return {}; } };      // 화면마다 연 횟수 (이 기기에만)
 const LABEL = { idle: "대기 중", listen: "듣는 중", think: "생각 중", speak: "말하는 중" };
 
 /* 열쇠는 주소 # 뒤로 받아 이 창에만 보관 */
@@ -52,7 +54,7 @@ async function api(path, body) {
     method,
     headers: await auth(method, path, text),
     body: body ? text : undefined,
-    signal: AbortSignal.timeout(body ? 40000 : window.Remote ? 12000 : 5000),
+    signal: AbortSignal.timeout(body ? 40000 : path === "/api/usage" ? 60000 : window.Remote ? 12000 : 5000),
   });
   if (!r.ok) {
     const error = new Error(r.status);
@@ -99,6 +101,7 @@ const Report = (() => {
   return { send, flush, look };
 })();
 
+const copy = (text) => navigator.clipboard ? navigator.clipboard.writeText(text).then(() => toast("복사했어요"), () => toast("복사하지 못했어요")) : toast("이 기기에서는 복사할 수 없어요");
 let toastTimer = 0;   // 알림 문구
 function toast(text, label, fn) {
   const t = $("toast");
@@ -123,6 +126,7 @@ function go(name, auto) {
   (document.querySelector(`.rail [data-go="${name}"]`) || document.querySelector(`.rail [data-go="${["status", "link"].includes(name) ? "control" : "lab"}"]`)).setAttribute("aria-current", "page");
   document.body.classList.toggle("on-voice", name === "voice");
   setTimeout(() => Report.look(name), 1200);
+  if (!auto && !RAIL.includes(name) && name !== was) { const n = often(); n[name] = (n[name] || 0) + 1; localStorage.setItem("often", JSON.stringify(n)); }
   if (!auto && data && data.view && data.view.linked) api("/api/view", { screen: name, by: ME }).then((r) => { viewed = r.n; }, () => {});
   Lab.poll();
   Desk.poll();
@@ -216,6 +220,7 @@ function render() {
   const size = [innerWidth, innerHeight];
 
   renderJob((data.status || {}).job);
+  if (screen === "today") renderFit();
   if (screen === "today") {
     Lab.news(data.cards || []);
     $("n-open").textContent = unread ? "–" : all.length;
@@ -280,8 +285,8 @@ function render() {
   if (screen === "memory") renderMemory();
 
   if (screen === "control" && data.status && data.status.proactive) {
-    if (changed("pro", data.status.proactive)) {
-      $("pro-list").replaceChildren(...PRO.map(([key, name, desc]) => option(name, desc, data.status.proactive[key], () => api("/api/action", { name: "proactive", key }).then(soon, () => toast("바꾸지 못했어요")))));
+    if (changed("pro", [data.status.proactive, data.status.done])) {
+      $("pro-list").replaceChildren(option("작업 완료 팝업", "Claude 작업이 끝나면 화면에 띄우고 말로 알려요", data.status.done, () => api("/api/action", { name: "doneSay" }).then(soon, () => toast("바꾸지 못했어요"))), ...PRO.map(([key, name, desc]) => option(name, desc, data.status.proactive[key], () => api("/api/action", { name: "proactive", key }).then(soon, () => toast("바꾸지 못했어요")))));
     }
     if (changed("permits", data.permits)) $("permit-list").replaceChildren(...(data.permits || []).map((p) => option(p.name, p.why, p.on, () => api("/api/action", { name: "permission", key: p.key }).then(soon, () => toast("바꾸지 못했어요")))));
     if (changed("set", [data.motion, data.hud, data.face, micWant])) $("set-list").replaceChildren(
@@ -377,6 +382,39 @@ function bars(rows) {
   });
 }
 
+/* 오늘 화면의 한 줄 건강 상태: 자가 점검, 엔진, 인터넷을 합침. 누르면 상태 화면 */
+function renderFit() {
+  const h = data.heal, st = data.status || { engines: [], net: {} };
+  const bad = new Set([...(h ? h.rows : []).filter((r) => r.level === "warn"), ...st.engines.filter((r) => r.level === "bad"), ...(st.net.level === "bad" ? [{ name: "인터넷" }] : [])].map((r) => r.name));
+  $("fit").hidden = !h || !h.at && !bad.size;
+  if (!changed("fit", [...bad])) return;
+  $("fit").classList.toggle("bad", bad.size > 0);
+  $("fit").textContent = bad.size ? `확인할 것 ${bad.size}개 · ${[...bad][0]}` : "모두 정상";
+  $("fit").title = bad.size ? [...bad].join(", ") : "자비스가 스스로 살펴본 결과예요";
+}
+
+/* 게이지 아래의 최근 흐름: 화면이 상태를 받을 때 2초에 한 번 적음 (홈을 연 동안만) */
+const TRAIL = 120, trail = { "CPU": [], "메모리": [], "네트워크": [] };
+let trailAt = 0;
+function track() {
+  if (Date.now() - trailAt < 2000) return;
+  trailAt = Date.now();
+  const s = data.stats || {}, net = (data.status || {}).net || {};
+  for (const [name, v] of [["CPU", s.cpu], ["메모리", s.mem], ["네트워크", net.ms]]) {
+    trail[name].push(typeof v === "number" ? v : null);
+    if (trail[name].length > TRAIL) trail[name].shift();
+  }
+}
+function drawTrail(line, name) {
+  const all = trail[name], known = (all || []).filter((v) => v !== null);
+  line.parentNode.style.display = known.length > 1 ? "" : "none";
+  if (known.length < 2) return;
+  const top = name === "네트워크" ? Math.max(200, ...known) : 100, unit = name === "네트워크" ? "ms" : "%";
+  line.setAttribute("points", all.map((v, i) => v === null ? "" : `${(100 - (all.length - 1 - i) / (TRAIL - 1) * 100).toFixed(1)},${(27 - v / top * 25).toFixed(1)}`).filter(Boolean).join(" "));
+  line.parentNode.setAttribute("aria-label", `${name} 최근 흐름: 가장 낮을 때 ${Math.min(...known)}${unit}, 가장 높을 때 ${Math.max(...known)}${unit}`);
+  line.parentNode.firstChild.textContent = `최근 ${Math.max(1, Math.round(all.length * 2 / 60))}분 · ${Math.min(...known)}~${Math.max(...known)}${unit}`;
+}
+
 /* 스스로 살피고 고친 것 */
 function renderHeal(h) {
   $("heal-sum").textContent = !h || !h.at ? "켠 지 2분 안에 처음 살펴요" : h.busy ? "살피는 중…" : `${new Date(h.at * 1000).toTimeString().slice(0, 5)} 확인 · 오늘 고친 횟수 ${h.count}/${h.limit}`;
@@ -441,7 +479,11 @@ function renderTalk(talk) {
   const log = $("talk-log");
   log.replaceChildren(...talk.map((m) => {
     const li = el("li", m.who === "me" ? "me" : "jarvis", m.text);
-    li.append(el("time", "", new Date(m.t * 1000).toTimeString().slice(0, 5)));
+    const mine = m.who === "me", again = el("button", "link", mine ? "다시 시키기" : "복사"), time = el("time", "", new Date(m.t * 1000).toTimeString().slice(0, 5));
+    again.type = "button";
+    again.addEventListener("click", () => { if (mine) { $("text").value = m.text; $("text").focus(); } else copy(m.text); });
+    time.append(again);
+    li.append(time);
     return li;
   }));
   if (!talk.length) log.append(el("li", "empty", "아직 나눈 대화가 없어요. 자비스를 켜 둔 동안의 대화만 보여요."));
@@ -570,6 +612,12 @@ function renderMemory(force) {
   }));
   if (!items.length) $("notes").append(el("p", "empty", q ? "찾는 기억이 없어요" : "아직 기억한 것이 없어요. “기억해 줘” 라고 말해 보세요"));
 }
+$("m-add").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = $("m-new").value.trim();
+  if (!text) return;
+  try { await api("/api/memory", { op: "add", text }); $("m-new").value = ""; toast("기억했어요"); soon(); } catch (err) { toast(err.detail || "기억하지 못했어요"); }
+});
 $("m-search").addEventListener("input", () => data && renderMemory(true));
 $("kakao-renew").addEventListener("click", async (e) => {
   e.target.disabled = true;
@@ -596,10 +644,14 @@ function gauge(name, value, label, shown) {
     arc.style.strokeDasharray = 2 * Math.PI * 49;
     const text = el("div"), num = el("strong"), cap = el("p");
     text.append(num, cap);
-    card.append(svg, text);
+    const flow = document.createElementNS(ns, "svg"), tip = document.createElementNS(ns, "title"), line = document.createElementNS(ns, "polyline");
+    flow.setAttribute("class", "trail"); flow.setAttribute("viewBox", "0 0 100 28"); flow.setAttribute("preserveAspectRatio", "none"); flow.setAttribute("role", "img");
+    flow.append(tip, line);
+    card.append(svg, text, flow);
     $("gauges").append(card);
-    gauges[name] = { arc, num, cap };
+    gauges[name] = { arc, num, cap, line };
   }
+  drawTrail(gauges[name].line, name);
   const g = gauges[name], known = typeof value === "number";
   g.arc.style.strokeDashoffset = 2 * Math.PI * 49 * (1 - (known ? value : 0) / 100);
   g.arc.style.opacity = known && value > 0 ? 1 : 0;
@@ -641,18 +693,28 @@ for (const n of ["pointerup", "pointercancel", "blur"]) addEventListener(n, () =
 let mic = null, micWant = localStorage.getItem("mic") !== "0";
 
 const hearing = () => screen === "voice" || data && data.voice_state.state === "listen";      // 다른 화면에서는 듣는 동안만
+/* 자비스가 지금 듣는 마이크의 이름 (hey_jarvis 가 "듣는 중 · 이름" 으로 적음) */
+function earName() {
+  const row = ((data && data.status || {}).engines || []).find((e) => e.name === "음성 인식");
+  return row && row.level === "ok" && row.text.includes(" · ") ? row.text.split(" · ").pop() : "";
+}
+async function myMic() {
+  const name = earName(), all = name ? await navigator.mediaDevices.enumerateDevices() : [];
+  const same = all.find((d) => d.kind === "audioinput" && !["default", "communications"].includes(d.deviceId) && d.label.includes(name));
+  return same ? { deviceId: { ideal: same.deviceId } } : true;      // 못 찾으면 윈도우 기본 마이크
+}
 async function startMic() {
   if (mic || !hearing()) return;
   mic = {};                                            // 두 번 열리지 않게 먼저 표시
   const mine = mic;
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: window.Remote ? true : await myMic() });
     if (mic !== mine || !hearing()) { stream.getTracks().forEach((t) => t.stop()); if (mic === mine) mic = null; return; }
     const ctx = new AudioContext(), an = ctx.createAnalyser();
     an.fftSize = 1024;
     an.smoothingTimeConstant = .55;
     ctx.createMediaStreamSource(stream).connect(an);    // 분석만 하고 소리를 내거나 저장하지 않음
-    Object.assign(mine, { stream, ctx, an, bins: new Uint8Array(an.frequencyBinCount) });
+    Object.assign(mine, { ear: earName(), stream, ctx, an, bins: new Uint8Array(an.frequencyBinCount) });
   } catch (e) {
     mic = null;
     toast("마이크를 쓸 수 없어요. 허용하면 목소리에 맞춰 움직여요");
@@ -744,6 +806,8 @@ function receive(got) {
     }
     if (got.lan) Lab.talk(got.status.talk);
     offset = data.now - Date.now() / 1000;
+    track();
+    if (mic && mic.stream && mic.ear !== earName()) { stopMic(); autoMic(); }      // 이어폰을 끼거나 빼서 자비스가 듣는 마이크가 바뀜
     const s = data.voice_state.state;
     if (s === "listen" && last !== "listen") Hand.tell();
     if (!["voice", "war"].includes(screen) && s !== last && !window.Remote) s === "listen" ? autoMic() : stopMic();

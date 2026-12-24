@@ -225,6 +225,16 @@ const Todo = (() => {
     pomodoro(s);
     const week = L ? new Set(Array.from({ length: 7 }, (_, i) => L.addDays(today(), -i))) : new Set();
     byId("t-at").textContent = s ? `오늘 완료 ${s.log.filter((d) => d === today()).length} · 최근 7일 ${s.log.filter((d) => week.has(d)).length}` : "읽기 전용 목록";
+    const days = L && s ? Array.from({ length: 7 }, (_, i) => L.addDays(today(), i - 6)).map((d) => [d, s.log.filter((x) => x === d).length]) : [], most = Math.max(1, ...days.map((d) => d[1]));
+    byId("t-week").parentNode.hidden = !days.length;
+    if (changed("t-week", days)) byId("t-week").replaceChildren(...days.map(([d, n]) => {
+      const li = el("li", d === today() ? "now" : ""), bar = el("i"), name = "일월화수목금토"[new Date(d + "T00:00").getDay()];
+      bar.style.height = n ? Math.max(12, n / most * 100) + "%" : "2px";
+      li.title = `${shortDate(d)} ${name}요일 · ${n}개`;
+      const track = el("span", "track"); track.append(bar);
+      li.append(el("b", "", n || ""), track, el("small", "", name));
+      return li;
+    }));
     byId("problems").textContent = data.tasks.problems.join("\n");
 
     const notice = !data.todo ? "자비스를 다시 켜면 할 일 앱과 연결돼요."

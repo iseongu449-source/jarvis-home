@@ -219,6 +219,11 @@ const Lab = (() => {
   addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); open(); } });
 
   function hub() {
+    const n = often(), top = ITEMS.filter((i) => n[i.id] > 2 && !RAIL.includes(i.id)).sort((a, b) => n[b.id] - n[a.id]).slice(0, 5);
+    if (changed("often", top.map((i) => i.id))) {
+      $("often").hidden = !top.length;
+      $("often").replaceChildren(el("span", "fine", "자주 쓰는 기능"), ...top.map((i) => { const b = button("chip", undefined, i.run); b.append(icon(i.ic), el("span", "", i.name)); return b; }));
+    }
     if (!changed("hub", [state.radar.on, state.timeline])) return;
     $("hub").replaceChildren(...ITEMS.filter((i) => !["today", "voice", "tasks", "log", "control", "listen", "pomo", "brief", "enroll", "deck", "dday", "permits"].includes(i.id)).map((i) => {      // 막대나 설정에 이미 있는 것은 뺌 (찾기에는 나옴)
       const b = button("glass tile", undefined, i.run), name = el("b", "", i.name);
@@ -461,6 +466,10 @@ const Lab = (() => {
     if (!dayRows.totals.length) $("day-bars").append(el("p", "fine", "아직 없어요"));
   }
   $("box-on").addEventListener("click", () => post({ op: "timeline" }).then(poll, (e) => say(e, "바꾸지 못했어요")));
+  $("day-copy").addEventListener("click", () => {
+    if (!dayRows || !dayRows.rows.length) return toast("이 날의 기록이 없어요");
+    copy(`${$("day-name").textContent}\n` + dayRows.rows.map((r) => `${clock(r.t)}  ${r.who ? r.who + ": " : ""}${r.text}${r.title ? " - " + r.title : ""} (${r.kind === "app" ? mins(r.sec) : [KIND[r.kind], r.state].filter(Boolean).join(", ")})`).join("\n"));
+  });
   $("day-delete").addEventListener("click", async () => {
     if (!confirm(`${date} 의 블랙박스 기록을 지울까요? 되돌릴 수 없어요.`)) return;
     try { await post({ op: "dayDelete", date }); pickDay(date); toast("지웠어요"); } catch (e) { say(e, "지우지 못했어요"); }
