@@ -74,6 +74,7 @@ const Lab = (() => {
   async function poll() {
     clearTimeout(timer);
     if (!SCREENS.includes(screen) || document.hidden || (window.Remote && !Remote.base)) return;
+    if (screen === "lab") favorites();      // 이 기기의 기록이라 서버 답을 기다리지 않음
     try { state = await api("/api/lab"); render(); } catch (e) { /* 연결 끊김은 app.js 가 알림 */ }
     const busy = state && (state.radar.busy || (screen === "link" && state.widget && state.widget.open) || Object.values(state.jobs).some((v) => v.some((j) => j.state === "run")));
     timer = setTimeout(poll, busy ? 900 : 5000);
@@ -218,12 +219,15 @@ const Lab = (() => {
   document.addEventListener("click", (e) => e.target.closest("[data-find]") && open());
   addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); open(); } });
 
-  function hub() {
+  function favorites() {
     const n = often(), top = ITEMS.filter((i) => n[i.id] > 2 && !RAIL.includes(i.id)).sort((a, b) => n[b.id] - n[a.id]).slice(0, 5);
     if (changed("often", top.map((i) => i.id))) {
       $("often").hidden = !top.length;
       $("often").replaceChildren(el("span", "fine", "자주 쓰는 기능"), ...top.map((i) => { const b = button("chip", undefined, i.run); b.append(icon(i.ic), el("span", "", i.name)); return b; }));
     }
+  }
+
+  function hub() {
     if (!changed("hub", [state.radar.on, state.timeline])) return;
     $("hub").replaceChildren(...ITEMS.filter((i) => !["today", "voice", "tasks", "log", "control", "listen", "pomo", "brief", "enroll", "deck", "dday", "permits"].includes(i.id)).map((i) => {      // 막대나 설정에 이미 있는 것은 뺌 (찾기에는 나옴)
       const b = button("glass tile", undefined, i.run), name = el("b", "", i.name);
@@ -418,7 +422,28 @@ const Lab = (() => {
     try { dayRows = await post({ op: "day", date: d }); } catch (e) { return say(e, "읽지 못했어요"); }
     log();
   }
+  /* 코딩·파일 작업처럼 남겨 둘 만한 일 (jarvis_works.py). 누르면 결과·바뀐 파일·실행한 명령이 펼쳐짐 */
+  function works() {
+    const list = state.works || [];
+    if (!changed("works", list)) return;
+    const open = new Set([...$("works").querySelectorAll("details[open]")].map((d) => d.dataset.id));
+    $("works-sum").textContent = list.length ? `최근 ${list.length}개` : "";
+    $("works").replaceChildren(...list.map((w) => {
+      const d = el("details", w.state === "error" ? "fail" : ""), s = el("summary"), when = new Date(w.t * 1000);
+      d.dataset.id = w.id; d.open = open.has(w.id);
+      s.append(el("time", "", `${when.getMonth() + 1}/${when.getDate()} ${clock(w.t)}`), el("b", "", w.said), el("small", "", [w.kind, w.state === "error" ? "실패" : "", mins(w.sec)].filter(Boolean).join(" · ")));
+      d.append(s, el("p", "", w.summary));
+      const part = (title, rows) => { if (!rows.length) return; const ul = el("ul"); ul.append(...rows); d.append(el("h3", "", title), ul); };
+      part("바뀐 파일", [...w.files.map((f) => el("li", "", f)), ...(w.more ? [el("li", "", `그 밖에 ${w.more}개`)] : [])]);
+      part("실행한 명령", w.commands.map((c) => { const li = el("li", c.ok === false ? "bad" : "", c.what + (c.ok === false ? " (실패)" : "")); li.append(el("code", "", c.run)); return li; }));
+      if (w.tokens) d.append(el("p", "fine", `토큰: 입력 ${w.tokens.in.toLocaleString()} · 출력 ${w.tokens.out.toLocaleString()}`));
+      return d;
+    }));
+    if (!list.length) $("works").append(el("p", "fine", "자비스에게 코딩이나 파일 작업을 시키면 여기에 남아요. 검색과 대답은 남기지 않아요."));
+  }
+
   function log() {
+    works();
     if (!date) { date = today(); pickDay(date); }
     const most = Math.max(60, ...state.days.map((d) => d.min));
     $("box-on").setAttribute("aria-checked", state.timeline);

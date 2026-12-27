@@ -9,7 +9,7 @@ const Todo = (() => {
   let view = "today", search = "", month = "", day = "", data = null, drawn = "", editing = null, subs = [], dragId = null;
 
   const today = () => L.fmt(new Date());
-  const state = () => (L && data && data.todo && data.todo.data) || null;
+  const state = () => { const s = L && data && data.todo && data.todo.data; return s ? { ...s, todos: overlay(s.todos) } : null; };
   // 앱이 꺼져 있어도 읽은 목록이 있으면 누를 수 있음 (서버가 앱을 켜서 처리)
   const usable = () => !!(data && data.todo && data.todo.installed && state());
   const alive = () => !!(usable() && data.todo.alive);
@@ -26,23 +26,105 @@ const Todo = (() => {
   /* 오늘 화면용: 앱의 남은 일 + 다른 곳(자비스·MS To Do 등). 연결 전에는 모아 읽은 목록 */
   function merged(d) {
     if (!connected(d)) return L ? [...collected(d, ["자비스"]), ...reminders(d)] : collected(d, []);
-    const mine = d.todo.data.todos.filter((t) => !t.done).sort(byDue)
+    const mine = overlay(d.todo.data.todos).filter((t) => !t.done).sort(byDue)
       .map((t) => [{ id: t.id, source: t.list || "할 일", title: t.title, date: t.date }, keyOf(t.date)]);
     const order = { late: 0, today: 1, tomorrow: 2, later: 3, none: 4 };
     return [...mine, ...others(d)].sort((a, b) => order[a[1]] - order[b[1]]);
   }
 
-  async function send(cmd, message, undo) {
+  /* ---------- 폰: 노트북이 안 닿을 때 쌓아 두는 줄 ---------- */
+  const QKEY = "jarvis-todo-queue", WAITS = ["add", "toggle", "del", "edit"];
+  let queue = [], flushing = false;
+  if (window.Remote) try { queue = JSON.parse(localStorage.getItem(QKEY)) || []; } catch (e) { /* 깨진 기록은 버림 */ }
+  const keep = () => { localStorage.setItem(QKEY, JSON.stringify(queue)); draw(true); };
+  const fields = ({ op, id, ...rest }) => rest;
+
+  /* 아직 못 보낸 것까지 반영한 목록 */
+  function overlay(todos) {
+    if (!queue.length) return todos;
+    let out = todos.map((t) => ({ ...t }));
+    for (const q of queue) {
+      if (q.op === "add") {
+        out.push({ id: q.key, title: q.text, date: q.date, list: q.list, done: q.done, prio: 0, time: "", note: "", sub: [], tags: [], ...q.edit, pending: true });
+        continue;
+      }
+      if (q.op === "del") out = out.filter((t) => t.id !== q.id);
+      const t = out.find((x) => x.id === q.id);
+      if (t) Object.assign(t, q.op === "toggle" ? { done: q.done } : fields(q), { pending: true });
+    }
+    return out;
+  }
+
+  function later(cmd, tried, message) {
+    const before = JSON.stringify(queue), own = queue.find((q) => q.op === "add" && q.key === cmd.id);
+    if (own && own.sent) { toast("보내는 중이에요. 잠시 뒤 다시 눌러 주세요"); return false; }
+    if (cmd.op === "add") queue.push({ ...cmd, key: "phone-" + Date.now().toString(36), done: false, tried });
+    else if (own) {                                       // 아직 안 보낸 새 할 일은 그 줄 자체를 고침
+      if (cmd.op === "del") queue.splice(queue.indexOf(own), 1);
+      else if (cmd.op === "toggle") own.done = !own.done;
+      else own.edit = fields(cmd);
+    } else if (cmd.op === "toggle") {
+      const t = state().todos.find((x) => x.id === cmd.id);
+      if (!t) return false;
+      queue.push({ ...cmd, done: !t.done, date: t.date, tried });
+    } else queue.push({ ...cmd, tried });
+    const after = JSON.stringify(queue);
+    keep();
+    if (message) toast(`${message} (연결되면 보내요)`, "되돌리기", () => { if (JSON.stringify(queue) === after) { queue = JSON.parse(before); keep(); } });
+    return true;
+  }
+
+  /* 연결되면 한 번에 하나씩: 앱이 반영한 목록을 다음 번에 다시 보고 이어 감. 두 번 보내도 결과가 같게 */
+  async function flush(got) {
+    const todos = got.todo && got.todo.data && got.todo.data.todos;
+    if (flushing || !queue.length || !todos) return;
+    flushing = true;
+    const q = queue[0], drop = (...next) => { const i = queue.indexOf(q); if (i >= 0) queue.splice(i, 1, ...next); };
     try {
+      if (q.op === "add" && !q.sent) {
+        if (!(q.tried && todos.some((t) => !t.done && q.text.includes(t.title)))) {      // 시간 초과였지만 이미 들어간 것은 다시 더하지 않음
+          q.before = todos.map((t) => t.id);
+          await api("/api/todo", { op: "add", text: q.text, date: q.date, list: q.list });
+        }
+        q.sent = true;
+        if (!q.done && !q.edit) drop();
+      } else if (q.op === "add") {                        // 더한 뒤 완료·수정할 것이 남음: 새 번호를 찾음
+        const real = todos.find((t) => !(q.before || []).includes(t.id) && q.text.includes(t.title));
+        if (real) drop(...(q.edit ? [{ ...q.edit, op: "edit", id: real.id }] : []), ...(q.done ? [{ op: "toggle", id: real.id, done: true, date: (q.edit || real).date }] : []));
+        else if ((q.waits = (q.waits || 0) + 1) > 10) drop();
+      } else {
+        const t = todos.find((x) => x.id === q.id);
+        const skip = !t || (q.op === "toggle" && (!!t.done === q.done || (t.repeat && t.repeat !== "none" && t.date !== q.date)));
+        if (!skip) await api("/api/todo", q.op === "edit" ? q : { op: q.op, id: q.id });
+        drop();
+      }
+    } catch (e) {
+      if (/^4\d\d$/.test(e.message) && e.message !== "409") { drop(); toast("보내지 못한 할 일 변경이 하나 있어요"); }
+      else q.tried = e.message !== "offline";
+    } finally {
+      flushing = false;
+      keep();
+      soon();
+    }
+  }
+
+  async function send(cmd, message, undo) {
+    const waits = !!window.Remote && WAITS.includes(cmd.op);
+    let tried = false;
+    if (!(waits && queue.length)) try {                   // 쌓인 것이 있으면 순서대로 뒤에 섬
       if (!alive()) toast("할 일 앱을 켜서 처리하고 있어요…");
       await api("/api/todo", cmd);
       soon();
       if (message) toast(message, undo && "되돌리기", undo);
       return true;
     } catch (e) {
-      toast(e.message === "409" ? "할 일 앱을 켜지 못했어요. 잠시 뒤 다시 눌러 주세요" : "바꾸지 못했어요");
-      return false;
+      if (!waits || /^4\d\d$/.test(e.message)) {
+        toast(e.message === "409" ? "할 일 앱을 켜지 못했어요. 잠시 뒤 다시 눌러 주세요" : e.message === "offline" ? "노트북이 연결되면 쓸 수 있어요" : "바꾸지 못했어요");
+        return false;
+      }
+      tried = e.message !== "offline";
     }
+    return later(cmd, tried, message);
   }
 
   /* 할 일 하나를 완료로 (앱 · 자비스 알림) */
@@ -65,7 +147,7 @@ const Todo = (() => {
     send({ op: "toggle", id: t.id }, t.repeat && t.repeat !== "none" ? "완료했어요. 다음 일정으로 넘어가요" : "완료했어요",
       () => t.repeat && t.repeat !== "none" ? send(editCommand(t, {}), "되돌렸어요") : send({ op: "toggle", id: t.id }, "되돌렸어요"));
   }
-  const lookup = (id) => latest && latest.todo && latest.todo.installed && latest.todo.data && latest.todo.data.todos.find((x) => x.id === id);
+  const lookup = (id) => latest && latest.todo && latest.todo.installed && latest.todo.data && overlay(latest.todo.data.todos).find((x) => x.id === id);
 
   let latest = null, picking = null;
   function pickDate(item) {
@@ -141,6 +223,7 @@ const Todo = (() => {
     if (t.sub && t.sub.length) chip(`하위 ${t.sub.filter((s) => s.done).length}/${t.sub.length}`);
     if (t.pomos) chip(`집중 ${t.pomos}회`);
     if (t.note) chip("메모 있음");
+    if (t.pending) chip("보낼 예정", "soon");
     body.append(el("b", "", t.title), meta);
     li.append(check, body);
     if (!t.done) {
@@ -352,5 +435,5 @@ const Todo = (() => {
   };
   byId("t-content").addEventListener("scroll", fade);
 
-  return { merged, connected, send, finish, pickDate, latest(d) { latest = d; }, render(d) { data = d; draw(false); fade(); } };
+  return { merged, connected, flush, send, finish, pickDate, latest(d) { latest = d; }, render(d) { data = d; draw(false); fade(); } };
 })();

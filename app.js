@@ -2,7 +2,7 @@
 
 const $ = (id) => document.getElementById(id);
 const NAMES = ["today", "voice", "tasks", "log", "lab", "control",      // 앞의 여섯은 왼쪽 막대와 숫자 키 1~6
-  "projects", "memory", "status", "radar", "council", "compare", "war", "link", "study", "plan", "write", "auto", "files", "report", "mission", "know", "brain", "mode", "care", "tidy", "vault", "usage"];
+  "projects", "memory", "status", "radar", "council", "compare", "war", "link", "study", "plan", "write", "auto", "files", "report", "mission", "know", "brain", "mode", "care", "tidy", "vault", "usage", "health"];
 const RAIL = NAMES.slice(0, 6);
 const often = () => { try { return JSON.parse(localStorage.getItem("often")) || {}; } catch (e) { return {}; } };      // 화면마다 연 횟수 (이 기기에만)
 const LABEL = { idle: "대기 중", listen: "듣는 중", think: "생각 중", speak: "말하는 중" };
@@ -48,7 +48,24 @@ async function auth(method, path, text) {
   return { "X-Time": String(stamp), "X-Sign": JarvisSign(keyNow(), `${method}\n${path}\n${stamp}\n${text}`) };
 }
 
+/* 폰에서는 읽기 답을 남겨 두고, 노트북이 안 닿으면 그것을 보여 줌. 바꾸는 요청은 닿을 때만 */
+let up = false;
 async function api(path, body) {
+  const keepable = window.Remote && !body && !path.includes("?") && !["/api/state", "/api/now"].includes(path);
+  try {
+    if (window.Remote && (!Remote.base || (body && !up))) throw new Error("offline");
+    const got = await ask(path, body);
+    if (keepable) stash("jarvis-get:" + path, got);
+    return got;
+  } catch (e) {
+    const old = keepable && !/^4/.test(e.message) && localStorage.getItem("jarvis-get:" + path);
+    if (old) return JSON.parse(old);
+    throw e;
+  }
+}
+const stash = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* 저장 공간이 없으면 다음에 */ } };
+
+async function ask(path, body) {
   const text = body ? JSON.stringify(body) : "", method = body ? "POST" : "GET";
   const r = await fetch(server(path), {
     method,
@@ -133,6 +150,7 @@ function go(name, auto) {
   Big.poll();
   Care.poll();
   Usage.poll();
+  Health.poll();
   Brain.poll();
   Orbit.run();
   Aura.poll();
@@ -681,13 +699,27 @@ function drawLooks() {
 }
 
 /* ---------- 마우스 → 입자 ---------- */
-addEventListener("pointermove", (e) => core && screen === "voice" && core.setPointer(e.clientX, e.clientY));
+let held = null;      // 자비스를 잡고 돌리는 중: 마지막 자리와 때, 움직인 거리
+addEventListener("pointermove", (e) => {
+  if (!core || screen !== "voice") return;
+  core.setPointer(e.clientX, e.clientY);
+  if (!held || held.id !== e.pointerId) return;
+  if (!e.buttons) { core.press(false); core.drop(true); held = null; return; }      // 창 밖에서 놓은 경우
+  const dx = e.clientX - held.x, dy = e.clientY - held.y; held.far += Math.hypot(dx, dy);
+  if (held.far > 4) { core.press(false); core.drag(dx, dy, (e.timeStamp - held.t) / 1000); }
+  Object.assign(held, { x: e.clientX, y: e.clientY, t: e.timeStamp });
+});
 document.documentElement.addEventListener("pointerleave", () => core && core.setPointer(null));
 addEventListener("pointerdown", (e) => {
-  if (core && screen === "voice" && !e.target.closest("button, input, form, nav, dialog, select, .glass")) { core.setPointer(e.clientX, e.clientY); core.shock(e.clientX, e.clientY); core.press(true); }      // 누르면 퍼지고, 누르고 있으면 모임
+  if (core && screen === "voice" && !e.target.closest("button, input, form, nav, dialog, select, .glass")) { core.setPointer(e.clientX, e.clientY); core.shock(e.clientX, e.clientY); core.press(true); core.grab(); held = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, far: 0 }; }      // 누르면 퍼지고, 누르고 있으면 모임
 });
 
-for (const n of ["pointerup", "pointercancel", "blur"]) addEventListener(n, () => core && core.press(false));
+for (const n of ["pointerup", "pointercancel", "blur"]) addEventListener(n, (e) => { if (!core) return; core.press(false); if (held) { core.drop(e.timeStamp - held.t > 90); held = null; } });      // 멈췄다 놓으면 그 자리에 섬
+addEventListener("keydown", (e) => {                                               // 화살표로도 돌림. Home 은 처음 방향
+  const way = { ArrowLeft: [-40, 0], ArrowRight: [40, 0], ArrowUp: [0, -40], ArrowDown: [0, 40] }[e.key];
+  if (!core || screen !== "voice" || e.target.closest("input, textarea, select, dialog, nav, [role=listbox], [role=tablist]") || !way && e.key !== "Home") return;
+  e.preventDefault(); if (way) { core.grab(); core.drag(...way, .1); core.drop(); } else core.upright();
+});
 
 /* ---------- 소리 → 입자 ---------- */
 let mic = null, micWant = localStorage.getItem("mic") !== "0";
@@ -773,15 +805,19 @@ async function poll() {
   try {
     got = await api("/api/state");
   } catch (e) { /* 아래에서 얼마나 오래됐는지로 판단 */ }
+  up = !!got;
+  if (got && window.Remote) stash("jarvis-state", got);
   if (got) {
     okAt = Date.now();
-    if (boot && got.boot && got.boot !== boot) { location.reload(); return; }   // 자비스가 다시 켜짐 → 새 화면으로
-    boot = got.boot || "";
+    if (boot && got.boot && got.boot !== boot) {                               // 자비스가 다시 켜졌거나 화면이 고쳐짐 → 새 화면으로. 적거나 말하는 중이면 끝난 뒤에
+      const at = document.activeElement, writing = at && /^(INPUT|TEXTAREA)$/.test(at.tagName) && at.type !== "range" && at.value;
+      if (!writing && (!got.voice_state || got.voice_state.state === "idle")) { location.reload(); return; }
+    } else boot = got.boot || "";
   } else if (Date.now() - asked > 60000) okAt = Date.now();                     // 잠들었다 깨어난 직후는 끊김으로 세지 않음
   $("lost").hidden = Date.now() - okAt < (window.Remote ? 20000 : 8000);
   if (window.Remote && !got) { clockGap = null; await Remote.find(); }        // PC 를 다시 켜면 주소가 바뀜
   try {
-    if (got) { receive(got); Report.flush(); }
+    if (got) { receive(got); Report.flush(); if (window.Remote) Todo.flush(got); }
   } catch (e) { console.error(e); Report.send(e.message, e.stack); }                                             // 그리다 난 오류는 연결 끊김이 아님
   pollTimer = setTimeout(poll, !got ? 1500 : window.Remote ? (document.hidden ? 60000 : Date.now() < hurry || last !== "idle" ? 1200 : 3000) : document.hidden ? 4000 : Date.now() < hurry || screen === "voice" || last !== "idle" ? 250 : 1000);
 }
@@ -820,6 +856,7 @@ function receive(got) {
 const SAID = { briefNow: "곧 브리핑할게요", links: "다시 확인하고 있어요", todoApp: "할 일 앱을 켜요", capture: "화면을 저장할게요", effect: "이펙트를 재생해요", enroll: "카메라를 바라봐 주세요", voice: "말씀하세요", chat: "Claude 를 열어요", tasks: "할 일을 다시 읽어요" };
 
 async function act(name) {
+  if (window.Remote && !up) return toast("노트북이 연결되면 쓸 수 있어요");
   try {
     await api("/api/action", { name });
     if (SAID[name]) toast(SAID[name]);
@@ -876,9 +913,19 @@ addEventListener("resize", render);
 const begin = () => {               // lab.js 까지 읽힌 뒤 시작
 document.body.classList.toggle("lan", Lab.FAR);
 document.body.classList.toggle("away", !!window.Remote);
-if (window.Remote) $("lost").textContent = "노트북과 연결이 끊겼어요. 노트북이 켜져 있으면 저절로 다시 이어져요.";
+if (window.Remote) {
+  const link = el("button", "link", "새로 연결하기");
+  link.addEventListener("click", Remote.again);
+  $("lost").replaceChildren("노트북 끊김 · 할 일은 연결되면 보내요 ", link);
+}
 else if (Lab.FAR) $("lost").textContent = "PC 와 연결이 끊겼어요. PC 홈의 ‘화면 이어받기’에서 QR 을 다시 찍어 주세요.";
 go("today");
+if (window.Remote) {                 // 마지막으로 받은 내용부터 그림. 그때의 화면 이동·음성 상태는 빼고
+  try {
+    const old = JSON.parse(localStorage.getItem("jarvis-state"));
+    if (old) { okAt = 0; receive({ ...old, view: null, war: null, lan: false, voice_state: { state: "idle" }, status: { ...old.status, job: null }, now: Date.now() / 1000 }); }
+  } catch (e) { console.error(e); }
+}
 window.JarvisOpen = (to) => {        // 안드로이드 앱의 위젯 버튼에서 바로 갈 곳
   if (to === "ask") { go("voice"); setTimeout(() => $("text").focus(), 80); }
   else if (NAMES.includes(to) || to === "space") go(to);

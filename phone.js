@@ -3,18 +3,19 @@
    암호 함수(Box)는 위젯과 같은 코드 (crypto.js, build_phone.py 가 widget.js 에서 뽑아 만듦). */
 window.Remote = (() => {
   const MAIL = "https://ntfy.sh/", $ = (id) => document.getElementById(id);
+  const forget = () => Object.keys(localStorage).filter((k) => /^jarvis-(state|todo-queue|get:|base)/.test(k)).forEach((k) => localStorage.removeItem(k));      // 다른 노트북과 이을 때 옛 내용을 비움
   const get = (k) => { try { return JSON.parse(localStorage.getItem("jarvis-" + k)); } catch (e) { return null; } };
   const set = (k, v) => localStorage.setItem("jarvis-" + k, JSON.stringify(v));
   const found = location.hash.match(/^#(jv[0-9a-f]{28})\.([0-9a-f]{64})$/);
   if (found) {
     const old = get("pc");
-    if (!old || old.room !== found[1] || old.key !== found[2]) { set("pc", { room: found[1], key: found[2] }); localStorage.removeItem("jarvis-key"); }
+    if (!old || old.room !== found[1] || old.key !== found[2]) { set("pc", { room: found[1], key: found[2] }); localStorage.removeItem("jarvis-key"); forget(); }
   }
   if (location.hash) history.replaceState(null, "", location.pathname);
   const pc = get("pc");
   const App = window.JarvisApp;                          // 자비스 안드로이드 앱 안에서 열렸을 때만 있음
   const share = () => { if (App && remote.key) App.link(JSON.stringify({ room: pc.room, key: remote.key })); };      // 홈 화면 위젯도 같은 열쇠로 읽게
-  const remote = { base: "", key: get("key") || "", start, find, listen };
+  const remote = { base: get("base") || "", key: get("key") || "", start, find, listen, again };
   let begin = null, finding = null;
 
   function show(title, text, code, label, run) {
@@ -55,7 +56,7 @@ window.Remote = (() => {
 
   /* PC 를 다시 켜면 주소가 바뀌므로, 연결이 안 되면 다시 찾음 */
   function find() {
-    finding = finding || address(remote.key).then((url) => { if (url) remote.base = url; return !!url; }, () => false).finally(() => { setTimeout(() => { finding = null; }, 5000); });
+    finding = finding || address(remote.key).then((url) => { if (url) { remote.base = url; set("base", url); } return !!url; }, () => false).finally(() => { setTimeout(() => { finding = null; }, 5000); });
     return finding;
   }
 
@@ -83,24 +84,23 @@ window.Remote = (() => {
     }, 4000);
   }
 
-  async function start(run) {
+  /* 짝지은 뒤에는 노트북을 기다리지 않고 바로 엶. 주소는 뒤에서 찾음 (app.js 가 끊김을 알리고 계속 다시 찾음) */
+  function start(run) {
     begin = run;
     if (!pc) return show("자비스 홈", "폰 위젯의 큰 글씨나 ‘홈 열기’를 눌러 한 번 열어 주세요.");
     if (!remote.key) return ask();
     share();
-    if ($("gate").hidden) show("자비스 홈", "노트북을 찾는 중이에요…");
-    clearTimeout(start.again);
-    if (!await find()) {
-      show("노트북을 찾는 중이에요", "노트북이 켜지면 저절로 이어져요. 방금 켰다면 1분쯤 걸려요.", "", "지금 찾기", () => start(run));
-      start.again = setTimeout(() => start(run), 12000);
-      const again = document.createElement("button");
-      again.className = "link"; again.textContent = "새로 연결하기";
-      again.onclick = () => { clearTimeout(start.again); localStorage.removeItem("jarvis-key"); remote.key = ""; ask(); };
-      $("gate-text").append(document.createElement("br"), again);
-      return;
-    }
     $("gate").hidden = true;
+    find().then(share);
     run();
+  }
+
+  /* 노트북에서 이 폰을 지운 경우 */
+  function again() {
+    if (!confirm("새로 연결할까요? 보내지 못한 할 일은 지워져요.")) return;
+    localStorage.removeItem("jarvis-key");
+    forget();
+    location.reload();
   }
 
   /* 말하기: PC 가 아니라 이 폰의 마이크로 듣고 글로 보냄 */

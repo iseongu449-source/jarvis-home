@@ -113,11 +113,28 @@ const Usage = (() => {
 
   let drawn = false;
   /* still: 저절로 새로 읽었을 때는 움직이는 효과를 되풀이하지 않음 */
+  /* 자비스가 새 코드로 다시 켜지기 전에는 saved 와 skills 가 없음. 스킬별 절약: context-mode 만 줄이기 전 크기가 남아 있어 실제로 뺄 수 있음. 나머지는 비교할 원래 답이 없어 숫자를 지어내지 않음 */
+  function savings(rows, mine) {
+    const cut = (got.saved || []).filter(mine), was = sum(cut, (r) => r[2]) / 4, now = sum(cut, (r) => r[3]) / 4, token = (n) => `약 ${short(Math.round(n))}`;
+    const on = (skill) => { const r = rows.filter((x) => got.sessions[x[0]].skills?.includes(skill)); return [`켜고 한 대화 ${new Set(r.map((x) => x[0])).size}개`, `출력 ${short(sum(r, (x) => x[7]))}`]; };
+    const card = (name, value, about, fill) => {
+      const box = el("div"), track = el("div", "use-line"), bar = el("i");
+      box.append(el("span", "", name), el("strong", "", value));
+      if (fill !== undefined) { bar.append(el("b")); bar.style.width = `${fill * 100}%`; bar.style.setProperty("--c", TONE[5]); track.append(bar); box.append(track); }
+      box.append(el("small", "", about));
+      return box;
+    };
+    $("usage-saved").replaceChildren(
+      card("context-mode · 잰 값", was ? `${token(was - now)} 토큰 아낌` : "아낀 기록 없음", was ? `긴 결과 ${sum(cut, (r) => r[4]).toLocaleString()}개를 ${token(was)}에서 ${token(now)}으로 줄임 (${share(was - now, was)} 절약)` : "이 기간에는 줄인 결과가 없어요", was ? (was - now) / was : undefined),
+      card("포니테일 · 공개 시험 평균", "출력 45% 적음", [...on("ponytail"), "내 대화에서 아낀 양은 잴 수 없어요"].join(" · ")),
+      card("케이브맨", "잰 값 없음", [...on("caveman"), "내 대화에서 아낀 양은 잴 수 없어요"].join(" · ")));
+  }
+
   function draw(still = false) {
-    if (!got || !changed("usage", [got.sessions, got.rows, span, from, to, kind, part, most])) return;
+    if (!got || !changed("usage", [got.sessions, got.rows, got.saved, span, from, to, kind, part, most])) return;
     drawn = true;
     $("usage").classList.toggle("still", still);
-    const rows = got.rows.filter((r) => r[1] * 1000 >= from && r[1] * 1000 < to && (!kind || got.sessions[r[0]].kind === kind)), total = sum(rows, worth) || 1;
+    const mine = (r) => r[1] * 1000 >= from && r[1] * 1000 < to && (!kind || got.sessions[r[0]].kind === kind), rows = got.rows.filter(mine), total = sum(rows, worth) || 1;
     $("usage-sum").textContent = day(from, 1) >= to ? date(from) : `${date(from)} ~ ${date(day(to, -1))}`;
     $("usage-span").replaceChildren(...SPANS.map(([id, name]) => button("chip", name, span === id, () => { pick(id); most = 20; draw(); })));
     $("usage-kind").replaceChildren(...KINDS.map(([id, name]) => button("chip", name, kind === id, () => { kind = id; most = 20; draw(); })));
@@ -131,6 +148,7 @@ const Usage = (() => {
     }));
     const what = PARTS.find((p) => p[0] === part)[1], hourly = chart(rows);
     $("usage-what").textContent = what;
+    savings(rows, mine);
     $("usage-legend").replaceChildren(...PARTS.filter(([id]) => id !== "all" && (part === "all" || part === id)).map(([id, name]) => { const s = el("span"), dot = el("i"); dot.style.background = TONE[id]; s.append(dot, name); return s; }), (() => { const s = el("span"), dot = el("i"); dot.style.background = "var(--point)"; s.append(dot, "가장 많이 쓴 때"); return s; })());
     $("usage-table").replaceChildren(...(rows.length ? [table(hourly ? "시각" : "날짜", hourly ? [...group(rows, (r) => r[1])].sort((a, b) => a[0] - b[0]).map(([t, r]) => [`${new Date(t * 1000).getHours()}시`, r]) : days(rows))] : [el("p", "empty", "이 기간에는 쓴 것이 없어요")]));
     $("usage-models").replaceChildren(...(rows.length ? models(rows).map(([name, r]) => {

@@ -1,3 +1,9 @@
+/* 글씨체: IBM Plex Sans KR (SIL OFL 1.1, fonts/OFL.txt). 인터넷 없이도 같은 모습이 되게 함께 둠 */
+@font-face { font-family: "IBM Plex Sans KR"; font-weight: 200 300; font-display: swap; src: url("fonts/IBMPlexSansKR-Light.ttf"); }
+@font-face { font-family: "IBM Plex Sans KR"; font-weight: 400; font-display: swap; src: url("fonts/IBMPlexSansKR-Regular.ttf"); }
+@font-face { font-family: "IBM Plex Sans KR"; font-weight: 500; font-display: swap; src: url("fonts/IBMPlexSansKR-Medium.ttf"); }
+@font-face { font-family: "IBM Plex Sans KR"; font-weight: 600; font-display: swap; src: url("fonts/IBMPlexSansKR-SemiBold.ttf"); }
+@font-face { font-family: "IBM Plex Sans KR"; font-weight: 700; font-display: swap; src: url("fonts/IBMPlexSansKR-Bold.ttf"); }
 :root {
   --bg: #08070a;
   --text: #f6f1e8;
@@ -16,7 +22,7 @@
   --bad: #ff7d72;
   --accent: var(--gold);
   --line: rgba(255, 255, 255, .1);
-  --font: "Noto Sans KR", "Segoe UI Variable Display", "Malgun Gothic", sans-serif;
+  --font: "IBM Plex Sans KR", "Noto Sans KR", "Segoe UI Variable Display", "Malgun Gothic", sans-serif;
   --rail: 112px;
   --pad: clamp(20px, 3.2vw, 48px);
 }
@@ -172,7 +178,7 @@ h2 { font-size: 17px; font-weight: 600; }
 
 #toast, #lost { position: absolute; z-index: 3; left: 50%; transform: translateX(-50%); border-radius: 999px; padding: 12px 22px; font-size: 14px; max-width: calc(100% - 32px); text-align: center; }
 #toast { bottom: 100px; }
-#lost { top: 12px; border-color: var(--late); background: rgba(40, 14, 10, .92); border-radius: 18px; }
+#lost { top: 6px; width: max-content; padding: 6px 14px; font-size: 12px; border-color: var(--late); background: rgba(40, 14, 10, .92); border-radius: 18px; }
 
 @media (max-width: 1000px) {
   .today-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto; min-height: 0; flex: none; }
@@ -472,3 +478,10 @@ button:disabled, input:disabled { opacity: .4; cursor: default; }
 .often .ic { width: 16px; height: 16px; }
 .talk-log time .link { margin-left: 8px; padding: 2px 4px; font-size: 11px; }
 #m-add { margin-bottom: 16px; }
+
+/* 건강 */
+.health-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; flex: none; }
+.health-value { display: block; font-size: 32px; font-weight: 600; margin: 8px 0 4px; font-variant-numeric: tabular-nums; }
+.health-bars { display: flex; align-items: flex-end; gap: 4px; height: 64px; margin-top: 14px; }
+.health-bars i { flex: 1; border-radius: 3px 3px 0 0; background: var(--accent); opacity: .75; }
+.health-bars i:last-child { opacity: 1; }

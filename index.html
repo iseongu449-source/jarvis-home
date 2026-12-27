@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>자비스 홈</title>
 <link rel="icon" type="image/png" sizes="256x256" href="./icon.png">
-<link rel="stylesheet" href="./app.css?v=f3deab27">
-<link rel="stylesheet" href="./lab.css?v=f3deab27">
-<link rel="stylesheet" href="./desk.css?v=f3deab27">
-<link rel="stylesheet" href="./big.css?v=f3deab27">
-<link rel="stylesheet" href="./care.css?v=f3deab27">
+<link rel="stylesheet" href="./app.css?v=a161de26">
+<link rel="stylesheet" href="./lab.css?v=a161de26">
+<link rel="stylesheet" href="./desk.css?v=a161de26">
+<link rel="stylesheet" href="./big.css?v=a161de26">
+<link rel="stylesheet" href="./care.css?v=a161de26">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://ntfy.sh https://*.trycloudflare.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -25,6 +25,7 @@
       <stop offset="0" style="stop-color:var(--core)"/><stop offset="1" style="stop-color:var(--gold)"/>
     </linearGradient>
   </defs>
+  <symbol id="i-health" viewBox="0 0 24 24"><path class="f" d="M12 20s-7.5-4.6-7.5-10.2A4.1 4.1 0 0 1 12 7.4a4.1 4.1 0 0 1 7.5 2.4C19.500 15.400 12 20 12 20z"/><path d="M12 20s-7.5-4.6-7.5-10.2A4.1 4.1 0 0 1 12 7.4a4.1 4.1 0 0 1 7.5 2.4C19.500 15.400 12 20 12 20z"/><path d="M7 12.500h2.500l1.5-2.500 2 4.500 1.5-2H17"/></symbol>
   <symbol id="i-today" viewBox="0 0 24 24"><path class="f" d="M6.5 16a5.5 5.5 0 0 1 11 0z"/><path d="M6.5 16a5.5 5.5 0 0 1 11 0M3 16h18M7.5 19.5h9"/><path d="M12 4v2.7M4.6 8.6l1.9 1.5M19.4 8.6l-1.9 1.5"/><path class="t" d="M8.3 5.7l.8 1.7M15.7 5.7l-.8 1.7"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path class="f" d="M9 6.2l7.6 4.9a1.05 1.05 0 0 1 0 1.8L9 17.8z"/><path d="M8.5 6.3v11.4a.9.9 0 0 0 1.4.75l8.3-5.7a.9.9 0 0 0 0-1.5L9.9 5.55a.9.9 0 0 0-1.4.75z"/><path class="t" d="M4.5 7v10"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path class="f" d="M5.5 6.5l9 5.5-9 5.5z"/><path d="M5.5 7.2v9.6a.8.8 0 0 0 1.23.67l7.4-4.8a.8.8 0 0 0 0-1.34l-7.4-4.8a.8.8 0 0 0-1.23.67zM18.5 6.5v11"/></symbol>
@@ -107,6 +108,7 @@
   <button data-go="log" aria-keyshortcuts="4"><svg class="ic"><use href="#i-log"/></svg><span>기록</span></button>
   <button data-go="lab" aria-keyshortcuts="5"><svg class="ic"><use href="#i-lab"/></svg><span>기능</span></button>
   <button data-go="control" aria-keyshortcuts="6"><svg class="ic"><use href="#i-control"/></svg><span>설정</span></button>
+  <button data-go="health"><svg class="ic"><use href="#i-health"/></svg><span>건강</span></button>
   <button data-action="close" class="bottom" aria-keyshortcuts="Escape"><svg class="ic"><use href="#i-close"/></svg><span>닫기</span></button>
 </nav>
 
@@ -254,6 +256,7 @@
     <form class="ask glass" id="recall-form"><svg class="ic"><use href="#i-search"/></svg>
       <input name="text" maxlength="300" autocomplete="off" aria-label="지난 일 묻기" placeholder="예) 3일 전에 찾던 그 에러 다시 알려 줘 · 지난주에 제일 오래 한 일은?"><button class="talk">되짚기</button></form>
     <article class="glass card answer" id="recall-out" hidden aria-live="polite"></article>
+    <article class="glass card works"><div class="title"><h2>자비스 작업 기록</h2><span class="fine" id="works-sum"></span></div><div id="works"></div></article>
     <div class="film" id="film" role="tablist" aria-label="날짜"></div>
     <div class="log-grid">
       <article class="glass card"><div class="title"><h2 id="day-name"></h2><div class="row2" id="day-filter"></div></div><ol class="timeline" id="timeline"></ol></article>
@@ -371,12 +374,20 @@
     <p class="fine">문서·바탕 화면·다운로드의 파일을 바뀐 것만 저장해요. 2주는 날마다, 두 달은 주마다 남겨요. 같은 노트북 안에 두므로 실수로 지우거나 고친 것은 살릴 수 있지만, 노트북이 고장 나거나 없어지면 살릴 수 없어요.</p>
   </section>
 
+  <section id="health" aria-label="건강" hidden>
+    <header><div><p class="eyebrow" id="health-when"></p><h1>건강</h1></div></header>
+    <article class="glass card" id="health-guide" hidden><h2>휴대폰과 연결하기</h2><p>휴대폰의 삼성 헬스에서 Health Connect 연동을 켠 뒤, 자비스 앱을 열고 건강 기록 읽기를 허용해 주세요. 안드로이드 14 이상이 필요해요.</p></article>
+    <div class="health-grid" id="health-cards"></div>
+    <p class="fine">휴대폰 기록의 흐름을 보여 줄 뿐, 의학적 진단이 아니에요.</p>
+  </section>
+
   <section id="usage" aria-label="토큰 사용량" hidden>
     <header><div><p class="eyebrow" id="usage-sum"></p><h1>토큰 사용량</h1></div></header>
     <div class="use-bar"><div class="row2" id="usage-span" role="group" aria-label="기간"></div><label>직접 고르기 <input type="date" class="field" id="usage-from" aria-label="시작 날짜"> ~ <input type="date" class="field" id="usage-to" aria-label="끝 날짜"></label><div class="row2" id="usage-kind" role="group" aria-label="어디서 썼는지"></div></div>
     <div class="use-parts" id="usage-parts" role="group" aria-label="볼 숫자"></div>
     <div class="report-grid"><article class="glass card"><div class="title"><h2 id="usage-when"></h2><span class="use-read" id="usage-read" aria-live="polite"></span></div><div class="use-chart" id="usage-chart"></div><div class="use-axis" id="usage-axis"></div><div class="legend" id="usage-legend"></div><details class="use-more"><summary>표로 보기</summary><div id="usage-table"></div></details></article>
       <article class="glass card"><h2>모델별</h2><div class="bars" id="usage-models"></div></article></div>
+    <article class="glass card"><div class="title"><h2>스킬로 아낀 토큰</h2><span class="fine">위에서 고른 기간과 종류 기준</span></div><div class="use-saved" id="usage-saved"></div><p class="fine">4바이트를 1토큰으로 어림했어요. 자비스에게 시킨 일에는 포니테일과 케이브맨의 핵심 규칙이 늘 들어가지만, 켜고 한 대화 수에는 빠져요.</p></article>
     <article class="glass card"><div class="title"><h2 id="usage-count"></h2><span class="fine" id="usage-what"></span></div><div id="usage-list"></div></article>
     <p class="fine">이 노트북에 남은 Claude 대화 기록으로 세요. 캐시 읽기는 숫자가 커도 새 입력보다 훨씬 적게 쳐요. 자비스의 짧은 말 분류와 웹 검색은 기록이 남지 않아 빠져요. Claude Code 가 지운 오래된 대화도 셀 수 없어요.</p>
   </section>
@@ -500,21 +511,22 @@
     </div>
   </form>
 </dialog>
-<script src="./crypto.js?v=f3deab27"></script>
-<script src="./phone.js?v=f3deab27"></script>
-<script src="./lib.js?v=f3deab27"></script>
-<script src="./gl.js?v=f3deab27"></script>
-<script src="./cores.js?v=f3deab27"></script>
-<script src="./todo.js?v=f3deab27"></script>
-<script src="./app.js?v=f3deab27"></script>
-<script src="./lab.js?v=f3deab27"></script>
-<script src="./desk.js?v=f3deab27"></script>
-<script src="./big.js?v=f3deab27"></script>
-<script src="./orbit.js?v=f3deab27"></script>
-<script src="./aura.js?v=f3deab27"></script>
-<script src="./hand.js?v=f3deab27"></script>
-<script src="./brain.js?v=f3deab27"></script>
-<script src="./care.js?v=f3deab27"></script>
-<script src="./usage.js?v=f3deab27"></script>
+<script src="./crypto.js?v=a161de26"></script>
+<script src="./phone.js?v=a161de26"></script>
+<script src="./lib.js?v=a161de26"></script>
+<script src="./gl.js?v=a161de26"></script>
+<script src="./cores.js?v=a161de26"></script>
+<script src="./todo.js?v=a161de26"></script>
+<script src="./app.js?v=a161de26"></script>
+<script src="./lab.js?v=a161de26"></script>
+<script src="./desk.js?v=a161de26"></script>
+<script src="./big.js?v=a161de26"></script>
+<script src="./orbit.js?v=a161de26"></script>
+<script src="./aura.js?v=a161de26"></script>
+<script src="./hand.js?v=a161de26"></script>
+<script src="./brain.js?v=a161de26"></script>
+<script src="./care.js?v=a161de26"></script>
+<script src="./usage.js?v=a161de26"></script>
+<script src="./health.js?v=a161de26"></script>
 </body>
 </html>

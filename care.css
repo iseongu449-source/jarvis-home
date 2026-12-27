@@ -1,6 +1,6 @@
 /* 은하 */
-#brain { padding: 0; gap: 0; overflow: hidden; background: #020205; }
-#brain-gl, #brain-top { position: absolute; inset: 0; width: 100%; height: 100%; }
+#brain { padding: 0; gap: 0; overflow: visible; background: #020205; }
+#brain-gl, #brain-top { position: absolute; inset: 0 0 0 calc(-1 * var(--rail)); width: calc(100% + var(--rail)); height: 100%; }      /* 메뉴 밑까지 넓게 */
 #brain-top { touch-action: none; cursor: grab; outline: 0; }
 #brain-top:active { cursor: grabbing; }
 #brain-top:focus-visible { box-shadow: inset 0 0 0 2px var(--gold); }
@@ -230,6 +230,10 @@ body.on-voice.world #world { opacity: .10; }      /* 이펙트 뒤가 탁하지 
 .use-line i, #usage .bars .bar i { display: flex; gap: 2px; height: 100%; border-radius: 3px; background: none; transform-origin: left; animation: use-wide .7s cubic-bezier(.2, .8, .3, 1) backwards; }
 .use-one .use-wide { margin: 0 0 16px; }
 #usage .bar div { height: 7px; }
+.use-saved { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 20px 28px; }
+.use-saved span, .use-saved small { display: block; color: var(--dim); font-size: 13px; line-height: 1.5; }
+.use-saved strong { display: block; margin: 2px 0 6px; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.use-saved .use-line { margin: 0 0 8px; } .use-saved + .fine { margin-top: 14px; }
 @media (prefers-reduced-motion: reduce) { #usage * { animation: none !important; transition: none !important; } }
 @media (max-width: 720px) { .use-parts { grid-template-columns: 1fr 1fr; } .use-parts button:first-child { grid-column: 1 / -1; } }
 #usage { --point: #ffc23d; }      /* 시간대에 따라 바뀌는 --gold 와 달리 늘 금색 */
