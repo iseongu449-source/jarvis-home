@@ -3,6 +3,8 @@
    app.js 의 $, el, api, changed 를 씀. 제목은 밖에서 온 글이라 textContent 로만 넣음. */
 const Usage = (() => {
   const KINDS = [["", "전체"], ["jarvis", "자비스"], ["app", "Claude 앱"], ["term", "터미널·기타"]], SPANS = [["today", "오늘"], ["yesterday", "어제"], ["week", "7일"], ["month", "30일"], ["all", "전체 기간"]];
+  /* 따로 모아 보는 프로젝트: 작업 폴더나 제목에 이름이 있는 대화. 받아쓰기·임시명 철자(pinapple)도 */
+  const PINE = /[pf]i(ne?)?apple|파인애플/i, fits = (s) => !kind || (kind === "pine" ? PINE.test(`${s.folder} ${s.title}`) : s.kind === kind);
   /* 줄: [대화, 시, 모델, 답 수, 새 입력, 캐시 저장, 캐시 읽기, 출력] */
   const PARTS = [["all", "모두 더한 토큰", "아래 넷의 합"], [4, "새 입력", "처음 보낸 말"], [5, "캐시 저장", "다시 쓰려고 넣어 둔 것"], [6, "캐시 읽기", "앞 대화를 다시 읽은 것"], [7, "출력", "Claude 가 쓴 글"]];
   const TONE = { 4: "#3987e5", 5: "#199e70", 6: "#9085e9", 7: "#d95926" };      // 숫자 종류마다 늘 같은 색 (색약이어도 갈리는지 dataviz 검사 통과). 금색은 가장 많이 쓴 때에만
@@ -134,10 +136,10 @@ const Usage = (() => {
     if (!got || !changed("usage", [got.sessions, got.rows, got.saved, span, from, to, kind, part, most])) return;
     drawn = true;
     $("usage").classList.toggle("still", still);
-    const mine = (r) => r[1] * 1000 >= from && r[1] * 1000 < to && (!kind || got.sessions[r[0]].kind === kind), rows = got.rows.filter(mine), total = sum(rows, worth) || 1;
+    const mine = (r) => r[1] * 1000 >= from && r[1] * 1000 < to && fits(got.sessions[r[0]]), rows = got.rows.filter(mine), total = sum(rows, worth) || 1;
     $("usage-sum").textContent = day(from, 1) >= to ? date(from) : `${date(from)} ~ ${date(day(to, -1))}`;
     $("usage-span").replaceChildren(...SPANS.map(([id, name]) => button("chip", name, span === id, () => { pick(id); most = 20; draw(); })));
-    $("usage-kind").replaceChildren(...KINDS.map(([id, name]) => button("chip", name, kind === id, () => { kind = id; most = 20; draw(); })));
+    $("usage-kind").replaceChildren(...[...KINDS, ["pine", "Fineapple"]].map(([id, name]) => button("chip", name, kind === id, () => { kind = id; most = 20; draw(); })));
     $("usage-from").value = iso(from); $("usage-to").value = iso(day(to, -1));
     $("usage-parts").replaceChildren(...PARTS.map(([id, name, about]) => {
       const b = button("glass", undefined, part === id, () => { part = id; draw(); }), n = sum(rows, (r) => id === "all" ? r[4] + r[5] + r[6] + r[7] : r[id]), value = el("strong"), mix = paint(el("i", "use-mix"), id === "all" ? rows : [], true);

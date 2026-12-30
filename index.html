@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>자비스 홈</title>
 <link rel="icon" type="image/png" sizes="256x256" href="./icon.png">
-<link rel="stylesheet" href="./app.css?v=a161de26">
-<link rel="stylesheet" href="./lab.css?v=a161de26">
-<link rel="stylesheet" href="./desk.css?v=a161de26">
-<link rel="stylesheet" href="./big.css?v=a161de26">
-<link rel="stylesheet" href="./care.css?v=a161de26">
+<link rel="stylesheet" href="./app.css?v=cb0da04a">
+<link rel="stylesheet" href="./lab.css?v=cb0da04a">
+<link rel="stylesheet" href="./desk.css?v=cb0da04a">
+<link rel="stylesheet" href="./big.css?v=cb0da04a">
+<link rel="stylesheet" href="./care.css?v=cb0da04a">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://ntfy.sh https://*.trycloudflare.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -375,9 +375,11 @@
   </section>
 
   <section id="health" aria-label="건강" hidden>
-    <header><div><p class="eyebrow" id="health-when"></p><h1>건강</h1></div></header>
+    <header><div><p class="eyebrow" id="health-when"></p><h1>건강 · 활동</h1></div><div class="row2" id="health-span" role="group" aria-label="기간"></div></header>
     <article class="glass card" id="health-guide" hidden><h2>휴대폰과 연결하기</h2><p>휴대폰의 삼성 헬스에서 Health Connect 연동을 켠 뒤, 자비스 앱을 열고 건강 기록 읽기를 허용해 주세요. 안드로이드 14 이상이 필요해요.</p></article>
-    <div class="health-grid" id="health-cards"></div>
+    <div class="h-hero" id="health-hero"></div>
+    <article class="glass card" id="health-report" hidden><h2>자비스 분석</h2><ul id="health-lines"></ul></article>
+    <div class="h-grid" id="health-cards"></div>
     <p class="fine">휴대폰 기록의 흐름을 보여 줄 뿐, 의학적 진단이 아니에요.</p>
   </section>
 
@@ -484,6 +486,13 @@
   <form class="row2" id="dday-form"><input name="title" maxlength="30" required autocomplete="off" aria-label="이름" placeholder="예) 기말고사"><input type="date" name="date" required aria-label="날짜"><button class="talk">더하기</button></form>
 </dialog>
 
+<dialog id="health-detail" class="glass" aria-labelledby="h-d-title">
+  <h2 id="h-d-title"></h2>
+  <p id="h-d-value"></p>
+  <div id="h-d-body"></div>
+  <button type="button" class="chip" id="h-d-close">닫기</button>
+</dialog>
+
 <dialog id="when" class="glass" aria-label="날짜 바꾸기">
   <p id="when-title"></p>
   <div class="row2" id="when-quick"></div>
@@ -511,22 +520,22 @@
     </div>
   </form>
 </dialog>
-<script src="./crypto.js?v=a161de26"></script>
-<script src="./phone.js?v=a161de26"></script>
-<script src="./lib.js?v=a161de26"></script>
-<script src="./gl.js?v=a161de26"></script>
-<script src="./cores.js?v=a161de26"></script>
-<script src="./todo.js?v=a161de26"></script>
-<script src="./app.js?v=a161de26"></script>
-<script src="./lab.js?v=a161de26"></script>
-<script src="./desk.js?v=a161de26"></script>
-<script src="./big.js?v=a161de26"></script>
-<script src="./orbit.js?v=a161de26"></script>
-<script src="./aura.js?v=a161de26"></script>
-<script src="./hand.js?v=a161de26"></script>
-<script src="./brain.js?v=a161de26"></script>
-<script src="./care.js?v=a161de26"></script>
-<script src="./usage.js?v=a161de26"></script>
-<script src="./health.js?v=a161de26"></script>
+<script src="./crypto.js?v=cb0da04a"></script>
+<script src="./phone.js?v=cb0da04a"></script>
+<script src="./lib.js?v=cb0da04a"></script>
+<script src="./gl.js?v=cb0da04a"></script>
+<script src="./cores.js?v=cb0da04a"></script>
+<script src="./todo.js?v=cb0da04a"></script>
+<script src="./app.js?v=cb0da04a"></script>
+<script src="./lab.js?v=cb0da04a"></script>
+<script src="./desk.js?v=cb0da04a"></script>
+<script src="./big.js?v=cb0da04a"></script>
+<script src="./orbit.js?v=cb0da04a"></script>
+<script src="./aura.js?v=cb0da04a"></script>
+<script src="./hand.js?v=cb0da04a"></script>
+<script src="./brain.js?v=cb0da04a"></script>
+<script src="./care.js?v=cb0da04a"></script>
+<script src="./usage.js?v=cb0da04a"></script>
+<script src="./health.js?v=cb0da04a"></script>
 </body>
 </html>

@@ -135,7 +135,7 @@ function toast(text, label, fn) {
 
 function go(name, auto) {
   if (name === "space") name = "brain";                // 예전 이름으로 부르는 기기
-  if (!NAMES.includes(name)) return;
+  if (!NAMES.includes(name) || document.readyState === "loading") return;      // 뒤의 파일(care.js 등)을 읽는 중에 누른 것은 넘김
   const was = screen;
   screen = name;
   for (const n of NAMES) $(n).hidden = n !== name;
@@ -901,7 +901,7 @@ $("command").addEventListener("submit", async (e) => {
 });
 
 addEventListener("keydown", (e) => {
-  if (e.isComposing || $("edit").open || $("when").open || $("dday").open || $("find").open) return;
+  if (e.isComposing || $("edit").open || $("when").open || $("dday").open || $("find").open || $("health-detail").open) return;
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { if (e.key === "Escape") e.target.blur(); return; }
   if (e.ctrlKey || e.altKey || e.metaKey) return;
   if (e.key === "Escape") { if (!Lab.FAR) act("close"); }
